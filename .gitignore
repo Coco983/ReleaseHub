@@ -1,0 +1,56 @@
+# ============================================================
+# Release Hub · Git 忽略清单
+# 原则：只提交源码、文档、脚本；运行期数据与大体积二进制一律不入库。
+# ============================================================
+
+# ---------- 依赖 ----------
+node_modules/
+**/node_modules/
+
+# ---------- 构建产物（由 npm run build 生成） ----------
+app/web/dist/
+app/web/dist-qa/
+app/web/dist-verify/
+dist/
+
+# ---------- 运行期数据（含账号、用户上传内容、数据库备份） ----------
+# ⚠️ app/server/data 下有 release-hub.db（密码哈希、用户数据）、
+#    用户上传的文档/视频、以及 backups/ 里的数据库备份 —— 绝不可入库。
+app/server/data/
+**/*.db
+**/*.db-shm
+**/*.db-wal
+**/*.sqlite
+
+# ---------- 发布产物与数据快照 ----------
+releases/
+release-logs/
+
+# ---------- 外部工具二进制（portable ffmpeg，约 330MB） ----------
+# 部署时需单独准备，详见 docs/06-运维保障方案.md
+tools/
+
+# ---------- 编辑器 / 会话 / 临时文件 ----------
+.workbuddy/
+.playwright-cli/
+.tmp-verify/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ---------- 日志 ----------
+*.log
+logs/
+npm-debug.log*
+
+# ---------- 环境变量（如后续引入） ----------
+.env
+.env.*
+!/.env.example
+
+# ---------- 备份 / 临时 ----------
+*.bak
+*.tmp
+*.orig
+*.swp
