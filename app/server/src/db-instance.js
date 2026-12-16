@@ -13,8 +13,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 export const DATA_DIR = join(__dirname, '..', 'data');
 export const STORAGE_DIR = join(DATA_DIR, 'storage');
 export const TMP_DIR = join(DATA_DIR, 'tmp');
+// 视频封面独立目录：与视频源文件分开，便于静态服务暴露与容量管理
+export const COVER_DIR = join(STORAGE_DIR, 'covers');
 
-for (const d of [DATA_DIR, STORAGE_DIR, TMP_DIR]) mkdirSync(d, { recursive: true });
+for (const d of [DATA_DIR, STORAGE_DIR, TMP_DIR, COVER_DIR]) mkdirSync(d, { recursive: true });
 
 const DB_PATH = process.env.RH_DB_PATH || join(DATA_DIR, 'release-hub.db');
 

@@ -821,6 +821,65 @@ async function groupVideos() {
     assert(!isBrowserPlayable('mpeg2video'), 'MPEG-2 不应可播');
     return '编码白名单判定正确';
   }, { priority: 'P0', type: '回归' });
+
+  await atc('TC-VID-014', '视频封面：上传 → 门户可见 → 替换删旧文件 → 删除 → 格式/权限校验', async () => {
+    if (!ctx.videoId) return SKIP;
+    const vid = ctx.videoId;
+
+    // 构造一个最小合法 PNG（4x4 纯红），用 magic bytes 通过格式校验
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAFElEQVR42mP8z8DAwMDAxAADjAEDAQBkGgP/1w+YAAAAAElFTkSuQmCC',
+      'base64'
+    );
+    const makeForm = () => {
+      const fd = new FormData();
+      fd.append('file', new Blob([png], { type: 'image/png' }), 'cover.png');
+      return fd;
+    };
+
+    // 1) 上传
+    const up = await call('POST', `/api/v1/videos/${vid}/cover`, { token: ctx.admin, raw: makeForm() });
+    assertOk(up, '封面上传应成功');
+    const cover = up.json.data?.cover;
+    assert(cover?.startsWith('/api/v1/video-covers/'), `封面 URL 格式不对：${cover}`);
+
+    // 2) 静态可访问
+    const img = await call('GET', cover);
+    assertEq(img.status, 200, '封面静态资源应可访问');
+    assert(String(img.headers.get('content-type') || '').includes('image/'), '封面 Content-Type 应为图片');
+
+    // 3) 门户详情带回 cover
+    const detail = await call('GET', `/api/v1/portal/videos/${vid}`);
+    assertEq(detail.json.data?.cover, cover, '门户详情应返回上传的封面 URL');
+
+    // 4) 替换：旧文件应被删除
+    const up2 = await call('POST', `/api/v1/videos/${vid}/cover`, { token: ctx.admin, raw: makeForm() });
+    assertOk(up2, '替换封面应成功');
+    const cover2 = up2.json.data?.cover;
+    assert(cover2 !== cover, '替换后封面 URL 应变化（随机文件名）');
+    const oldImg = await call('GET', cover);
+    assertEq(oldImg.status, 404, '旧封面文件应被清理');
+
+    // 5) 非法格式（伪装成 png 的文本）应被拒
+    const fake = new FormData();
+    fake.append('file', new Blob(['not an image'], { type: 'image/png' }), 'fake.png');
+    const bad = await call('POST', `/api/v1/videos/${vid}/cover`, { token: ctx.admin, raw: fake });
+    assertEq(bad.status, 400, '伪装格式的封面应 400');
+
+    // 6) 未登录应 401
+    const anon = await call('POST', `/api/v1/videos/${vid}/cover`, { raw: makeForm() });
+    assertEq(anon.status, 401, '未登录上传封面应 401');
+
+    // 7) 删除
+    const del = await call('DELETE', `/api/v1/videos/${vid}/cover`, { token: ctx.admin });
+    assertOk(del, '删除封面应成功');
+    const after = await call('GET', `/api/v1/portal/videos/${vid}`);
+    assert(!after.json.data?.cover, '删除后门户详情 cover 应为空');
+    const newImg = await call('GET', cover2);
+    assertEq(newImg.status, 404, '删除后封面文件应被清理');
+
+    return '上传/静态访问/门户展示/替换/格式校验/权限/删除 全通过';
+  }, { priority: 'P0', type: '回归', type2: '安全' });
 }
 
 /* ---------------- E. 安装包四级结构 + 状态机 + 冲突 + SemVer + 下载 ---------------- */

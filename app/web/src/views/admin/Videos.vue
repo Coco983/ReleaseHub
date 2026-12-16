@@ -52,6 +52,52 @@ const uploadForm = reactive({ title: '', product_id: '', category_id: '', descri
 const embedModal = ref(false);
 const embedForm = reactive({ title: '', embed_code: '', product_id: '', description: '' });
 
+/* ---------------- 视频封面 ---------------- */
+const coverUploading = ref(false);
+const coverInput = ref(null);
+
+async function uploadCover(file) {
+  if (!file || !editTarget.value?.id) return;
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+    toastError('封面仅支持 JPG / PNG / WebP 图片');
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    toastError('封面图片不能超过 5 MB');
+    return;
+  }
+  coverUploading.value = true;
+  try {
+    const r = await videoApi.uploadCover(editTarget.value.id, file);
+    // 封面由专用接口管理，不进 saveEdit 的表单，避免保存时把新封面覆盖掉
+    editForm.cover = r.cover;
+    editTarget.value.cover = r.cover;
+    toastSuccess('封面上传成功');
+    load();
+  } catch (e) {
+    toastError(e?.message || '封面上传失败');
+  } finally {
+    coverUploading.value = false;
+    if (coverInput.value) coverInput.value.value = '';
+  }
+}
+
+async function deleteCover() {
+  if (!editTarget.value?.id) return;
+  coverUploading.value = true;
+  try {
+    await videoApi.deleteCover(editTarget.value.id);
+    editForm.cover = '';
+    editTarget.value.cover = '';
+    toastSuccess('封面已删除');
+    load();
+  } catch (e) {
+    toastError(e?.message || '封面删除失败');
+  } finally {
+    coverUploading.value = false;
+  }
+}
+
 /* ---------------- 编辑视频 ---------------- */
 const editModal = ref(false);
 const editTarget = ref(null);
@@ -305,7 +351,8 @@ async function saveEdit() {
       product_id: editForm.product_id || null,
       category_id: editForm.category_id || null,
       description: editForm.description || '',
-      cover: editForm.cover || '',
+      // ⚠️ 封面刻意不在这里：它由 uploadCover/deleteCover 专用接口即时生效。
+      // 若跟着 meta 提交，保存旧表单值会把刚上传/删除的封面覆盖回去。
     };
     if (replaceFile.value) {
       // 替换文件：分片上传 + merge(replace_id)，保持视频 id / 状态 / 观看进度不变
@@ -642,8 +689,43 @@ onMounted(() => {
           </div>
         </div>
         <div>
-          <label class="rh-label">封面图 URL</label>
-          <input v-model="editForm.cover" type="text" class="rh-input" placeholder="可选，例如 https://…/cover.jpg" />
+          <label class="rh-label">封面图 <span class="text-ink-400 font-normal">（JPG / PNG / WebP，≤5 MB）</span></label>
+          <div class="flex items-start gap-3 mt-1.5">
+            <!-- 预览：有封面显示图片，无封面显示占位 -->
+            <div class="w-40 h-24 shrink-0 rounded-lg border border-ink-200 bg-ink-50 overflow-hidden grid place-items-center">
+              <img v-if="editForm.cover" :src="editForm.cover" alt="封面预览" class="w-full h-full object-cover" />
+              <span v-else class="text-xs text-ink-400">暂无封面</span>
+            </div>
+            <div class="flex flex-col gap-2 min-w-0">
+              <input
+                ref="coverInput"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                class="hidden"
+                @change="uploadCover($event.target.files?.[0])"
+              />
+              <button
+                type="button"
+                class="rh-btn-secondary rh-btn-sm w-fit"
+                :disabled="coverUploading || !editTarget?.id"
+                @click="coverInput?.click()"
+              >
+                {{ coverUploading ? '上传中…' : (editForm.cover ? '更换封面' : '上传封面') }}
+              </button>
+              <button
+                v-if="editForm.cover"
+                type="button"
+                class="rh-btn-ghost rh-btn-sm w-fit text-red-600"
+                :disabled="coverUploading"
+                @click="deleteCover"
+              >
+                删除封面
+              </button>
+              <p class="text-[11px] text-ink-400 leading-relaxed">
+                上传后立即生效，无需点底部保存。<br />不设封面时视频详情页显示播放器首帧。
+              </p>
+            </div>
+          </div>
         </div>
         <div>
           <label class="rh-label">描述</label>

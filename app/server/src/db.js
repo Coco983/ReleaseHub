@@ -3,9 +3,9 @@
  * 包含建表、索引、FTS5 全文检索虚拟表、种子数据
  */
 // 数据库实例与路径常量统一由 db-instance.js 提供（打破循环依赖）
-import { db, DATA_DIR, STORAGE_DIR, TMP_DIR } from './db-instance.js';
+import { db, DATA_DIR, STORAGE_DIR, TMP_DIR, COVER_DIR } from './db-instance.js';
 
-export { db, DATA_DIR, STORAGE_DIR, TMP_DIR };
+export { db, DATA_DIR, STORAGE_DIR, TMP_DIR, COVER_DIR };
 
 /* ------------------------------------------------------------------ */
 /* Schema                                                              */

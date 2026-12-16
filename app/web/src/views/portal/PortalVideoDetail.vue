@@ -215,6 +215,7 @@ onBeforeUnmount(destroyPlayer);
             controls
             playsinline
             preload="metadata"
+            :poster="video.cover || undefined"
             @timeupdate="onTimeUpdate"
           />
         </div>

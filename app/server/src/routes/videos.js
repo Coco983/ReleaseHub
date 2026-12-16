@@ -9,10 +9,10 @@
  */
 import { Router } from 'express';
 import multer from 'multer';
-import { createWriteStream, existsSync, readFileSync, rmSync, mkdirSync, statSync, writeFileSync, createReadStream } from 'node:fs';
+import { createWriteStream, existsSync, readFileSync, rmSync, mkdirSync, statSync, writeFileSync, createReadStream, unlinkSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { db, logOperation, logAccess, upsertSearchIndex, removeFromSearchIndex, STORAGE_DIR, TMP_DIR, now } from '../db.js';
+import { db, logOperation, logAccess, upsertSearchIndex, removeFromSearchIndex, STORAGE_DIR, TMP_DIR, COVER_DIR, now } from '../db.js';
 import { requirePermission, requireSuperAdmin } from '../auth.js';
 import { sanitizeFileName, assertInsideRoot } from '../security.js';
 import { ok, fail, failWith, asyncRoute, paginate, formatBytes } from '../utils.js';
@@ -20,6 +20,34 @@ import { normalizeVisibility, checkPublicRead } from '../visibility.js';
 
 const router = Router();
 const chunkUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
+// 封面：5 MB 上限即可（图片不该超过这个尺寸）
+const coverUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+
+/**
+ * 图片格式白名单：按**文件头 magic bytes** 判定，不能只看扩展名或 MIME。
+ * 扩展名可以随便改；若照单全收，上传一个 .jpg 的 HTML 会被静态服务以
+ * image/jpeg 提供，某些旧浏览器仍可能 sniff 出 HTML 造成 XSS。
+ */
+const IMAGE_SIGNATURES = [
+  { ext: 'jpg', test: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
+  { ext: 'png', test: (b) => b.length >= 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) },
+  { ext: 'webp', test: (b) => b.length >= 12 && b.subarray(0, 4).toString('ascii') === 'RIFF' && b.subarray(8, 12).toString('ascii') === 'WEBP' },
+];
+function detectImageExt(buf) {
+  return IMAGE_SIGNATURES.find((s) => s.test(buf))?.ext || null;
+}
+
+/** 删除封面文件（只删 COVER_DIR 内、以 /api/v1/video-covers/ 开头的引用） */
+function removeCoverFile(coverUrl) {
+  if (!coverUrl || typeof coverUrl !== 'string') return;
+  const prefix = '/api/v1/video-covers/';
+  if (!coverUrl.startsWith(prefix)) return; // 外部 URL / 历史手填 URL 不碰
+  const name = coverUrl.slice(prefix.length).split('?')[0];
+  if (!/^[A-Za-z0-9_-]+\.(jpg|png|webp)$/.test(name)) return;
+  const abs = join(COVER_DIR, name);
+  try { assertInsideRoot(abs, COVER_DIR); } catch { return; }
+  try { if (existsSync(abs)) unlinkSync(abs); } catch { /* 文件删除失败不影响主流程 */ }
+}
 
 /* --------------------------- 列表 --------------------------- */
 router.get(
@@ -333,8 +361,68 @@ router.delete(
     if (!row) return fail(res, 404, 40440, '视频不存在');
     db.prepare("UPDATE videos SET deleted_at = datetime('now','localtime') WHERE id = ?").run(id);
     removeFromSearchIndex('video', id);
+    // 软删视频时一并清理封面文件，避免 storage 里堆积孤儿图片
+    removeCoverFile(row.cover);
     logOperation(req, 'delete', 'video', id, `删除视频 ${row.title}`);
     return ok(res, null, '视频已删除');
+  })
+);
+
+/* ------------------------- 视频封面 --------------------------- */
+/**
+ * 上传/替换封面：POST /api/v1/videos/:id/cover
+ * multipart 字段名 file。新封面落盘成功后才更新 DB 并删除旧文件，
+ * 避免中途失败导致「数据库指向已删文件」。
+ */
+router.post(
+  '/videos/:id/cover',
+  requirePermission('video'),
+  coverUpload.single('file'),
+  asyncRoute(async (req, res) => {
+    const id = Number(req.params.id);
+    const row = db.prepare('SELECT id, title, cover FROM videos WHERE id = ? AND deleted_at IS NULL').get(id);
+    if (!row) return fail(res, 404, 40440, '视频不存在');
+    if (!req.file || !req.file.buffer?.length) return fail(res, 400, 40050, '请选择封面图片');
+
+    const ext = detectImageExt(req.file.buffer);
+    if (!ext) {
+      return fail(res, 400, 40051, '封面格式不支持（仅支持 JPG / PNG / WebP，且文件内容须与格式一致）');
+    }
+    // 随机文件名：不可猜测，也避免覆盖别人的封面
+    const name = `${randomUUID()}.${ext}`;
+    const abs = join(COVER_DIR, name);
+    try {
+      assertInsideRoot(abs, COVER_DIR);
+    } catch {
+      return fail(res, 400, 40052, '封面文件名非法');
+    }
+
+    writeFileSync(abs, req.file.buffer);
+    const coverUrl = `/api/v1/video-covers/${name}`;
+    const oldCover = row.cover;
+    db.prepare('UPDATE videos SET cover = ?, updated_at = datetime(\'now\',\'localtime\') WHERE id = ?').run(coverUrl, id);
+    // 旧封面仅在 DB 更新成功后删除
+    if (oldCover !== coverUrl) removeCoverFile(oldCover);
+
+    logOperation(req, 'video.cover.upload', 'video', id, `上传封面 ${name}（${formatBytes(req.file.buffer.length)}）`);
+    return ok(res, { cover: coverUrl }, '封面上传成功');
+  })
+);
+
+/** 删除封面：DELETE /api/v1/videos/:id/cover */
+router.delete(
+  '/videos/:id/cover',
+  requirePermission('video'),
+  asyncRoute(async (req, res) => {
+    const id = Number(req.params.id);
+    const row = db.prepare('SELECT id, cover FROM videos WHERE id = ? AND deleted_at IS NULL').get(id);
+    if (!row) return fail(res, 404, 40440, '视频不存在');
+    if (!row.cover) return ok(res, null, '该视频没有封面');
+
+    db.prepare('UPDATE videos SET cover = NULL, updated_at = datetime(\'now\',\'localtime\') WHERE id = ?').run(id);
+    removeCoverFile(row.cover);
+    logOperation(req, 'video.cover.delete', 'video', id, '删除视频封面');
+    return ok(res, null, '封面已删除');
   })
 );
 

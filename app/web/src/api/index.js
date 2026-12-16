@@ -171,6 +171,18 @@ export const videoApi = {
     return json.data;
   },
   uploadMerge: (body) => api.post('/videos/upload/merge', body),
+  /** 上传封面：multipart，返回 { cover: '/api/v1/video-covers/xxx.png' } */
+  uploadCover: async (id, file) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    const headers = {};
+    if (getToken()) headers.Authorization = `Bearer ${getToken()}`;
+    const res = await fetch(`${BASE}/videos/${id}/cover`, { method: 'POST', headers, body: fd });
+    const json = await res.json();
+    if (json.code !== 0) throw new ApiError(json.code, json.message, res.status);
+    return json.data;
+  },
+  deleteCover: (id) => api.del(`/videos/${id}/cover`),
 };
 
 export const packageApi = {

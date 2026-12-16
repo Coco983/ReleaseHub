@@ -14,6 +14,7 @@ import { attachUser } from './auth.js';
 import { fail } from './utils.js';
 import { buildCorsOptions, createRateLimiter } from './security.js';
 import { DOC_IMAGE_DIR } from './lib/doc-images.js';
+import { COVER_DIR } from './db-instance.js';
 
 import authRoutes from './routes/auth.js';
 import productRoutes from './routes/products.js';
@@ -71,6 +72,15 @@ app.use('/api/v1', portalRoutes);
 // 文档内嵌图片外置后的静态访问（Word 导入的图片不再以 base64 内联正文）
 // express.static 默认拒绝目录穿越，且只提供文件不列目录。
 app.use('/api/v1/doc-images', express.static(DOC_IMAGE_DIR, {
+  maxAge: '30d',
+  immutable: true,
+  index: false,
+  dotfiles: 'deny',
+}));
+
+// 视频封面静态访问（文件名随机不可猜测，express.static 默认拒绝目录穿越）
+// 封面替换时文件名会变，故可长期缓存。
+app.use('/api/v1/video-covers', express.static(COVER_DIR, {
   maxAge: '30d',
   immutable: true,
   index: false,
