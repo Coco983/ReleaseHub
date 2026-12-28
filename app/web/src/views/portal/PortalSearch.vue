@@ -5,6 +5,7 @@
 import { ref, watch, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { searchApi, portalApi } from '@/api';
+import KbIcon from '@/components/kb/KbIcon.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -14,20 +15,50 @@ const input = ref(route.query.q || '');
 const type = ref('');
 const result = ref(null);
 const loading = ref(false);
-const error = ref('');
+const error = ref(null);
 const hotDocs = ref([]);
 
 const hasResults = computed(() => (result.value?.total || 0) > 0);
+
+/* 调试开关：localStorage.rh_kb_debug=1 且带 ?__kb=error|empty 时伪造状态 */
+const DEBUG = (() => {
+  try {
+    return localStorage.getItem('rh_kb_debug') === '1';
+  } catch {
+    return false;
+  }
+})();
+const forcedState = computed(() => (DEBUG ? String(route.query.__kb || '') : ''));
 
 async function search() {
   const q = keyword.value.trim();
   if (q.length < 2) return;
   loading.value = true;
-  error.value = '';
+  error.value = null;
+  if (forcedState.value === 'error') {
+    error.value = {
+      title: '搜索服务暂不可用',
+      desc: '本地检索服务没有正常响应，已保留你的关键词，可稍后重试。',
+    };
+    result.value = null;
+    loading.value = false;
+    return;
+  }
+  if (forcedState.value === 'empty') {
+    result.value = { total: 0, groups: { document: [], video: [], package: [] } };
+    loading.value = false;
+    return;
+  }
   try {
     result.value = await searchApi.search({ q, type: type.value || undefined, pageSize: 20 });
   } catch (e) {
-    error.value = e.message || '搜索服务暂不可用';
+    // 搜索失败与「没有结果」必须分开：一个让人重试，一个让人换词
+    error.value = {
+      title: e?.status >= 500 || !e?.status ? '搜索服务暂不可用' : '搜索请求失败',
+      desc: e?.status >= 500 || !e?.status
+        ? '本地检索服务没有正常响应，已保留你的关键词，可稍后重试。'
+        : e?.message || '请求没有正常返回。',
+    };
     result.value = null;
   } finally {
     loading.value = false;
@@ -81,7 +112,9 @@ onMounted(async () => {
           class="w-full rounded-lg border border-ink-300 bg-ink-50 pl-9 pr-3 py-2.5 text-sm focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none"
           @keydown.enter="submit"
         />
-        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-400 text-sm">🔍</span>
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-400 pointer-events-none">
+          <KbIcon name="search" :size="15" />
+        </span>
       </div>
       <select v-model="type" class="rh-select sm:w-36" @change="search">
         <option value="">全部类型</option>
@@ -92,8 +125,8 @@ onMounted(async () => {
       <button class="rh-btn-primary" @click="submit">搜索</button>
     </div>
 
-    <!-- 结果统计 -->
-    <div v-if="keyword" class="mb-5">
+    <!-- 结果统计：出错/加载中都不要报「0 条」，否则会被读成「没有这个文档」 -->
+    <div v-if="keyword && !error && !loading" class="mb-5">
       <p class="text-sm text-ink-500">
         关键词「<span class="font-medium text-ink-800">{{ keyword }}</span>」共找到
         <span class="font-semibold text-brand-600">{{ result?.total ?? 0 }}</span> 条结果
@@ -108,17 +141,25 @@ onMounted(async () => {
       </div>
     </div>
 
-    <!-- 错误（服务降级） -->
+    <!-- 错误（服务降级）：与「无结果」分开 -->
     <div v-else-if="error" class="rh-card p-10 text-center">
-      <div class="text-3xl mb-3">⚠</div>
-      <p class="text-ink-500 mb-4">搜索服务暂不可用，请稍后重试</p>
-      <button class="rh-btn-secondary" @click="search">重试</button>
+      <div class="w-12 h-12 mx-auto rounded-xl bg-amber-50 text-amber-600 grid place-items-center mb-4">
+        <KbIcon name="alert" :size="22" :stroke="1.8" />
+      </div>
+      <h2 class="text-base font-semibold text-ink-900 mb-1.5">{{ error.title }}</h2>
+      <p class="text-sm text-ink-500 max-w-md mx-auto leading-relaxed">{{ error.desc }}</p>
+      <div class="mt-5 flex flex-wrap items-center justify-center gap-2">
+        <button class="rh-btn-primary" @click="search">重试搜索</button>
+        <RouterLink :to="{ name: 'portal-docs' }" class="rh-btn-secondary">浏览全部文档</RouterLink>
+      </div>
     </div>
 
     <!-- 无结果 -->
     <div v-else-if="keyword && !hasResults" class="rh-card p-10 text-center">
-      <div class="text-3xl mb-3">🔍</div>
-      <p class="text-ink-600 mb-1">未找到与「{{ keyword }}」相关的结果</p>
+      <div class="w-12 h-12 mx-auto rounded-xl bg-ink-100 text-ink-500 grid place-items-center mb-4">
+        <KbIcon name="search" :size="22" :stroke="1.8" />
+      </div>
+      <p class="text-ink-700 font-medium mb-1">未找到与「{{ keyword }}」相关的结果</p>
       <p class="text-sm text-ink-400 mb-6">试试更换关键词，或从下面的热门文档开始</p>
       <div v-if="hotDocs.length" class="text-left max-w-md mx-auto">
         <p class="text-xs font-medium text-ink-400 mb-2 uppercase tracking-wider">热门文档</p>
@@ -150,7 +191,9 @@ onMounted(async () => {
             class="block px-5 py-4 hover:bg-ink-50/70 transition-colors group"
           >
             <div class="flex items-start gap-3">
-              <span class="w-7 h-7 rounded-lg bg-brand-50 text-brand-600 grid place-items-center text-xs shrink-0">📄</span>
+              <span class="w-7 h-7 rounded-lg bg-brand-50 text-brand-600 grid place-items-center shrink-0">
+                <KbIcon name="doc" :size="14" />
+              </span>
               <div class="min-w-0 flex-1">
                 <h3 class="font-medium text-ink-900 group-hover:text-brand-700 transition-colors">
                   <span class="rh-hl" v-html="d.title_html || d.title" />
@@ -178,7 +221,9 @@ onMounted(async () => {
             class="block px-5 py-4 hover:bg-ink-50/70 transition-colors group"
           >
             <div class="flex items-start gap-3">
-              <span class="w-7 h-7 rounded-lg bg-ink-100 text-ink-600 grid place-items-center text-xs shrink-0">▶</span>
+              <span class="w-7 h-7 rounded-lg bg-ink-100 text-ink-600 grid place-items-center shrink-0">
+                <KbIcon name="play" :size="14" />
+              </span>
               <div class="min-w-0 flex-1">
                 <h3 class="font-medium text-ink-900 group-hover:text-brand-700 transition-colors">
                   <span class="rh-hl" v-html="v.title_html || v.title" />
@@ -186,7 +231,9 @@ onMounted(async () => {
                 <p v-if="v.snippet_html" class="text-sm text-ink-500 mt-1 rh-line-clamp-2">
                   <span class="rh-hl" v-html="v.snippet_html" />
                 </p>
-                <p class="text-xs text-ink-400 mt-1">{{ v.product_name }} · {{ v.view_count }} 次观看</p>
+                <p class="text-xs text-ink-400 mt-1">
+                  {{ v.product_name }} · {{ v.view_count }} 次观看<template v-if="v.updated_at"> · 更新于 {{ v.updated_at }}</template>
+                </p>
               </div>
             </div>
           </RouterLink>
@@ -204,7 +251,9 @@ onMounted(async () => {
             class="block px-5 py-4 hover:bg-ink-50/70 transition-colors group"
           >
             <div class="flex items-start gap-3">
-              <span class="w-7 h-7 rounded-lg bg-ink-100 text-ink-600 grid place-items-center text-xs shrink-0">⬓</span>
+              <span class="w-7 h-7 rounded-lg bg-ink-100 text-ink-600 grid place-items-center shrink-0">
+                <KbIcon name="box" :size="14" />
+              </span>
               <div class="min-w-0 flex-1">
                 <h3 class="font-medium text-ink-900 group-hover:text-brand-700 transition-colors">
                   <span class="rh-hl" v-html="k.title_html || k.title" />
@@ -224,7 +273,9 @@ onMounted(async () => {
 
     <!-- 初始态 -->
     <div v-else class="rh-card p-12 text-center">
-      <div class="text-3xl mb-3">🔎</div>
+      <div class="w-12 h-12 mx-auto rounded-xl bg-ink-100 text-ink-500 grid place-items-center mb-4">
+        <KbIcon name="search" :size="22" :stroke="1.8" />
+      </div>
       <p class="text-ink-500">输入关键词开始搜索</p>
       <p class="text-sm text-ink-400 mt-1">支持中文关键词，至少 2 个字符</p>
     </div>
