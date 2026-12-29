@@ -27,6 +27,7 @@ import { classifyDocError } from '@/lib/kb/docError';
 import { useKbTheme } from '@/composables/useKbTheme';
 import { toastError, toastSuccess } from '@/composables/useToast';
 import KbDocTree from '@/components/kb/KbDocTree.vue';
+import PortalCollectionAside from '@/components/PortalCollectionAside.vue';
 import KbToc from '@/components/kb/KbToc.vue';
 import KbState from '@/components/kb/KbState.vue';
 import KbIcon from '@/components/kb/KbIcon.vue';
@@ -167,6 +168,11 @@ async function load({ keepTree = false } = {}) {
 /* ----------------------------- 派生数据 ----------------------------- */
 const flatDocs = computed(() => flattenTree(tree.value));
 const treeTotal = computed(() => countDocs(tree.value));
+
+/** 文档所属合集；有合集时左侧优先展示合集目录，避免混入不在合集内的文档 */
+const hasCollection = computed(() => (doc.value?.collection_context?.length || 0) > 0);
+/** 允许用户临时切回完整知识库目录，切换文档后自动回到合集目录 */
+const showFullKbTree = ref(false);
 
 const inlineTitle = computed(
   () => doc.value?.title || findDoc(tree.value, docId.value)?.title || `文档 #${docId.value}`
@@ -354,6 +360,7 @@ watch(
   () => route.params.id,
   () => {
     drawerOpen.value = false;
+    showFullKbTree.value = false;
     load({ keepTree: true });
   }
 );
@@ -451,16 +458,32 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="kb-wrap kb-grid">
-        <!-- 左：目录树 -->
+        <!-- 左：有合集时展示合集目录，否则展示完整知识库目录树 -->
         <aside class="kb-rail">
-          <KbDocTree
-            :nodes="tree"
-            :current-id="docId"
-            :loading="treeLoading"
-            :error="treeError"
-            :total="treeTotal"
-            @retry="ensureTree(true)"
-          />
+          <template v-if="hasCollection && !showFullKbTree">
+            <PortalCollectionAside
+              :contexts="doc.collection_context"
+              current-type="document"
+              :current-id="docId"
+              embedded
+            />
+            <button class="kb-rail-switch" type="button" @click="showFullKbTree = true">
+              查看完整知识库目录 →
+            </button>
+          </template>
+          <template v-else>
+            <KbDocTree
+              :nodes="tree"
+              :current-id="docId"
+              :loading="treeLoading"
+              :error="treeError"
+              :total="treeTotal"
+              @retry="ensureTree(true)"
+            />
+            <button v-if="hasCollection" class="kb-rail-switch" type="button" @click="showFullKbTree = false">
+              ← 返回合集目录
+            </button>
+          </template>
         </aside>
 
         <!-- 中：正文 -->
@@ -654,15 +677,35 @@ onBeforeUnmount(() => {
               </button>
             </span>
           </div>
-          <KbDocTree
-            :nodes="tree"
-            :current-id="docId"
-            :loading="treeLoading"
-            :error="treeError"
-            :total="treeTotal"
-            @navigate="drawerOpen = false"
-            @retry="ensureTree(true)"
-          />
+          <div class="kb-drawer__body">
+            <PortalCollectionAside
+              v-if="hasCollection && !showFullKbTree"
+              :contexts="doc.collection_context"
+              current-type="document"
+              :current-id="docId"
+              embedded
+              mobile-default-open
+              @navigate="drawerOpen = false"
+            />
+            <KbDocTree
+              v-else
+              :nodes="tree"
+              :current-id="docId"
+              :loading="treeLoading"
+              :error="treeError"
+              :total="treeTotal"
+              @navigate="drawerOpen = false"
+              @retry="ensureTree(true)"
+            />
+            <button
+              v-if="hasCollection"
+              class="kb-rail-switch"
+              type="button"
+              @click="showFullKbTree = !showFullKbTree"
+            >
+              {{ showFullKbTree ? '← 返回合集目录' : '查看完整知识库目录 →' }}
+            </button>
+          </div>
         </div>
       </div>
     </Teleport>
@@ -678,6 +721,25 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.kb-rail-switch {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--kb-hairline);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--kb-muted);
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.kb-rail-switch:hover {
+  background: var(--kb-surface);
+  color: var(--kb-brand-ink);
+}
+
 .kb-fade-enter-active,
 .kb-fade-leave-active {
   transition: opacity 0.16s ease;

@@ -21,7 +21,13 @@ const props = defineProps({
   currentType: { type: String, default: 'document' },
   /** 当前资源 id */
   currentId: { type: Number, default: 0 },
+  /** 嵌入知识库三栏左栏时：去掉自带 sticky，配色跟随 --kb-* 主题变量 */
+  embedded: { type: Boolean, default: false },
+  /** 移动端抽屉内使用：默认展开合集目录，不必再多点一次 */
+  mobileDefaultOpen: { type: Boolean, default: false },
 });
+
+const emit = defineEmits(['navigate']);
 
 /** 当前选中的合集下标（资源可能属于多个合集） */
 const activeIndex = ref(0);
@@ -48,7 +54,7 @@ function isCurrent(item) {
 }
 
 /** 移动端展开态 */
-const mobileOpen = ref(false);
+const mobileOpen = ref(props.mobileDefaultOpen);
 </script>
 
 <template>
@@ -57,7 +63,7 @@ const mobileOpen = ref(false);
     若根元素也用 v-if，无合集/空目录时它不渲染任何 DOM，父级 grid 的
     第一个子元素就会变成正文容器，被自动放进左侧 280px 窄列（正文被压扁）。
   -->
-  <aside class="collection-aside">
+  <aside class="collection-aside" :class="embedded ? 'collection-aside-embedded' : ''">
     <template v-if="contexts.length && items.length">
       <!-- 移动端：折叠条 -->
       <button class="collection-mobile-toggle lg:hidden" @click="mobileOpen = !mobileOpen">
@@ -91,6 +97,7 @@ const mobileOpen = ref(false);
         <RouterLink
           :to="{ name: 'portal-collection', params: { id: active.id } }"
           class="block text-sm font-semibold text-ink-900 hover:text-brand-700 transition-colors"
+          @click="emit('navigate')"
         >
           {{ active.title }}
         </RouterLink>
@@ -105,6 +112,7 @@ const mobileOpen = ref(false);
             :to="itemLink(item)"
             class="collection-item"
             :class="isCurrent(item) ? 'collection-item-active' : ''"
+            @click="emit('navigate')"
           >
             <span
               class="collection-index"
@@ -210,5 +218,57 @@ const mobileOpen = ref(false);
 
 .collection-type-video {
   @apply bg-clay-50 text-clay-700 ring-clay-200;
+}
+
+/* 嵌入知识库左栏时：父级 .kb-rail 已 sticky，配色跟随 --kb-* 变量（深色模式不出现白块） */
+@media (min-width: 1024px) {
+  .collection-aside-embedded {
+    position: static;
+  }
+}
+.collection-aside-embedded .collection-panel,
+.collection-aside-embedded .collection-mobile-toggle {
+  background: transparent;
+  border-color: var(--kb-hairline, #e8e3d9);
+}
+.collection-aside-embedded .collection-head,
+.collection-aside-embedded .collection-switch {
+  background: transparent;
+  border-color: var(--kb-hairline, #e8e3d9);
+}
+.collection-aside-embedded .collection-head p,
+.collection-aside-embedded .collection-meta,
+.collection-aside-embedded .collection-title {
+  color: var(--kb-muted, #8c8478);
+}
+.collection-aside-embedded .collection-head a,
+.collection-aside-embedded .collection-item-active .collection-title {
+  color: var(--kb-brand-ink, #164b3b);
+}
+.collection-aside-embedded .collection-item:hover,
+.collection-aside-embedded .collection-switch-item:hover {
+  background: var(--kb-surface, #f7f4ee);
+}
+.collection-aside-embedded .collection-item-active,
+.collection-aside-embedded .collection-item-active:hover {
+  background: var(--kb-brand-wash, #f1f7f4);
+}
+.collection-aside-embedded .collection-index {
+  background: var(--kb-surface, #f7f4ee);
+  color: var(--kb-muted, #8c8478);
+}
+.collection-aside-embedded .collection-index-active {
+  background: var(--kb-brand, #1d5c47);
+  color: var(--kb-canvas, #fffdfa);
+}
+.collection-aside-embedded .collection-type-doc {
+  background: var(--kb-brand-wash, #f1f7f4);
+  color: var(--kb-brand-ink, #164b3b);
+  --tw-ring-color: var(--kb-brand-line, #bbd8c9);
+}
+.collection-aside-embedded .collection-type-video {
+  background: var(--kb-warn-bg, #fdf6ec);
+  color: var(--kb-warn-line, #a3661a);
+  --tw-ring-color: var(--kb-warn-line, #a3661a);
 }
 </style>

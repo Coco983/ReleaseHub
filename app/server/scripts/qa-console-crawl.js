@@ -10,7 +10,8 @@
  * 用法：
  *   node scripts/qa-console-crawl.js [--base http://127.0.0.1:5178]
  *   node scripts/qa-console-crawl.js --base http://127.0.0.1:5397 \
- *        --extra /portal/docs/13 --expect "门户无需登录"
+ *        --extra /portal/docs/13 --expect "门户无需登录" \
+ *        --forbid "Nova 套件快速入门指南|工作流自动化实战"
  *
  * 退出码：0 = 全部干净；1 = 存在控制台错误 / 未解析组件 / 4xx 请求 / 断言不符
  */
@@ -24,6 +25,9 @@ const argOf = (k, d) => { const i = argv.indexOf(k); return i >= 0 && argv[i + 1
 const BASE = argOf('--base', 'http://127.0.0.1:5178');
 const EXTRA = argOf('--extra', null);
 const EXPECT = argOf('--expect', null);
+/** 附加页左侧栏禁止出现的文案（用 | 分隔），用于验证合集目录不混入全量知识库条目 */
+const FORBID = argOf('--forbid', null);
+const FORBID_LIST = FORBID ? FORBID.split('|').map((s) => s.trim()).filter(Boolean) : [];
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 
 const PAGES = [
@@ -159,7 +163,7 @@ async function crawl(page) {
   await new Promise((r) => setTimeout(r, 2200));
 
   const info = await send('Runtime.evaluate', {
-    expression: `JSON.stringify({ title: document.title, text: (document.body?.innerText||'').trim().length, h1: (document.querySelector('h1,h2')?.textContent||'').trim().slice(0,36), body: (document.body?.innerText||'').trim().slice(0,1200), url: location.pathname + location.search })`,
+    expression: `JSON.stringify({ title: document.title, text: (document.body?.innerText||'').trim().length, h1: (document.querySelector('h1,h2')?.textContent||'').trim().slice(0,36), body: (document.body?.innerText||'').trim().slice(0,1200), rail: (document.querySelector('.kb-rail')?.innerText||'').trim().slice(0,4000), url: location.pathname + location.search })`,
     returnByValue: true,
   }, sessionId);
 
@@ -222,7 +226,12 @@ for (const r of results) {
   const gateHttp = expected401 ? [] : r.httpErrors;
   const expectMiss = isExpectedGate && EXPECT && !String(r.body || '').includes(EXPECT)
     ? [`期望文案未出现: ${EXPECT}`] : [];
-  const all = isExpectedGate ? [...r.errors, ...r.warnings, ...gateHttp, ...expectMiss] : issues;
+  const forbidHit = isExpectedGate && FORBID_LIST.length
+    ? FORBID_LIST.filter((w) => String(r.rail || '').includes(w)).map((w) => `侧栏不应出现非合集条目: ${w}`)
+    : [];
+  const all = isExpectedGate
+    ? [...r.errors, ...r.warnings, ...gateHttp, ...expectMiss, ...forbidHit]
+    : issues;
   if (all.length) bad++;
   console.log(`  ${all.length ? '❌' : '✅'} ${r.path.padEnd(34)} 文本=${String(r.text).padStart(5)} 字  ${r.h1 || ''}`);
   all.forEach((i) => console.log(`       · ${i}`));
