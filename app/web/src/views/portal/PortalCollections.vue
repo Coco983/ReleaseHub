@@ -86,15 +86,20 @@ onMounted(load);
             class="absolute inset-0 w-full h-full object-cover opacity-85 group-hover:scale-[1.03] transition-transform duration-300"
           />
           <template v-else>
-            <!-- 书脊：三条竖线，象征「合集是由多份内容装订起来的」 -->
-            <div class="absolute inset-y-0 left-0 flex items-stretch opacity-25" aria-hidden="true">
-              <span class="w-[3px] bg-paper-50/70 ml-5" />
-              <span class="w-px bg-paper-50/40 ml-1.5" />
-              <span class="w-px bg-paper-50/40 ml-1" />
+            <!-- 书封式：点阵纹理 + 左侧书脊色条 + 栏目名 / 条数，避免一整块空绿底 -->
+            <div class="absolute inset-0 rh-dots opacity-[0.10]" aria-hidden="true" />
+            <span class="absolute inset-y-0 left-0 w-[3px] bg-paper-50/25" aria-hidden="true" />
+            <div class="absolute inset-0 px-4 py-3 flex flex-col">
+              <p
+                class="text-[10px] font-semibold uppercase text-brand-200/55"
+                style="letter-spacing: 0.16em"
+              >
+                Collection
+              </p>
+              <p class="mt-auto self-end rh-figure text-[26px] leading-none text-paper-50/20">
+                {{ c.item_count }}
+              </p>
             </div>
-            <span class="absolute right-4 bottom-3 text-2xs tracking-label uppercase text-brand-300/70">
-              Collection
-            </span>
           </template>
         </div>
 

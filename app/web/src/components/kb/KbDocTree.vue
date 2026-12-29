@@ -148,7 +148,7 @@ function onNavigate() {
           @click="toggle(p.key)"
         >
           <span class="kb-tree-chev" :class="{ 'is-open': q || isOpen(p.key) }"><KbIcon name="chevron" :size="12" /></span>
-          <span aria-hidden="true">{{ p.icon }}</span>
+          <span aria-hidden="true" class="rh-picon">{{ p.icon }}</span>
           <span class="kb-tree-name">{{ p.name }}</span>
           <span class="kb-tree-count">{{ p.count }}</span>
         </button>

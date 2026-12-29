@@ -149,6 +149,23 @@
     @apply inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium ring-1 ring-inset;
   }
 
+  /* 产品图标：后台录入的是彩色 emoji。它出现在两种场合——
+     ① 行内标签前的引头（筛选条、卡片元信息、目录树），低于 14px，
+        彩色会打散「纸墨」的单色层级，这里统一去色降透明度当铅字花饰；
+     ② 36~40px 的头像方块里，属于产品身份符号，保留原色不处理。 */
+  .rh-picon {
+    @apply inline-block not-italic;
+    font-size: 0.95em;
+    line-height: 1;
+    filter: grayscale(1);
+    opacity: 0.62;
+  }
+  /* 选中态（深底）下反白成剪影，保证在墨绿底上仍可辨识 */
+  .rh-picon-on {
+    filter: grayscale(1) brightness(0) invert(1);
+    opacity: 0.85;
+  }
+
   /* 大写英文小标签：编辑设计里的「栏目名」，用来给分区起节奏 */
   .rh-eyebrow {
     @apply text-2xs font-semibold uppercase text-ink-400;

@@ -65,7 +65,11 @@ watch(productId, load);
         :class="String(productId) === String(p.id) ? 'bg-brand-600 text-white border-brand-600 shadow-[0_1px_2px_rgba(14,46,38,.2)]' : 'bg-white text-ink-600 border-ink-300 hover:border-ink-400 hover:bg-paper-50'"
         @click="productId = p.id"
       >
-        {{ p.icon }} {{ p.name }}
+        <span
+          v-if="p.icon"
+          class="rh-picon mr-1.5"
+          :class="{ 'rh-picon-on': String(productId) === String(p.id) }"
+        >{{ p.icon }}</span>{{ p.name }}
       </button>
     </div>
 
@@ -104,12 +108,16 @@ watch(productId, load);
                    group-hover:scale-[1.02] transition-all duration-300"
             loading="lazy"
           />
-          <!-- 无封面：用产品 emoji 做大号水印，避免一排纯黑空块 -->
-          <span
-            v-else
-            class="absolute -right-2 -bottom-4 text-[76px] leading-none opacity-[0.13] select-none"
-            aria-hidden="true"
-          >{{ v.product_icon }}</span>
+          <!-- 无封面：点阵纹理 + 场记板式小标签，替代过去的大号 emoji 水印 -->
+          <template v-else>
+            <div class="absolute inset-0 rh-dots opacity-[0.11]" aria-hidden="true" />
+            <p
+              class="absolute left-3 top-2.5 text-[9.5px] font-semibold uppercase text-paper-100/35"
+              style="letter-spacing: 0.18em"
+            >
+              Screencast
+            </p>
+          </template>
 
           <span class="absolute inset-0 grid place-items-center">
             <span
@@ -129,7 +137,7 @@ watch(productId, load);
         </h3>
         <p class="mt-1 text-[13px] text-ink-500 rh-line-clamp-1">{{ v.description }}</p>
         <p class="text-2xs text-ink-400 mt-1.5 truncate">
-          {{ v.product_icon }} {{ v.product_name }} ·
+          <span v-if="v.product_icon" class="rh-picon mr-1">{{ v.product_icon }}</span>{{ v.product_name }} ·
           <span class="rh-figure">{{ v.view_count }}</span> 次观看 · {{ String(v.updated_at || '').slice(0, 10) }}
         </p>
       </RouterLink>

@@ -100,7 +100,11 @@ watch([productId, platform], load);
           :class="String(productId) === String(p.id) ? 'bg-brand-600 text-white border-brand-600 shadow-[0_1px_2px_rgba(14,46,38,.2)]' : 'bg-white text-ink-600 border-ink-300 hover:border-ink-400 hover:bg-paper-50'"
           @click="productId = p.id"
         >
-          {{ p.icon }} {{ p.name }}
+          <span
+            v-if="p.icon"
+            class="rh-picon mr-1.5"
+            :class="{ 'rh-picon-on': String(productId) === String(p.id) }"
+          >{{ p.icon }}</span>{{ p.name }}
         </button>
       </div>
       <div class="flex-1" />

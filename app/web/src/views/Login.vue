@@ -216,8 +216,12 @@ onMounted(() => {
         </div>
 
         <p class="mt-8 text-center">
-          <RouterLink to="/portal" class="text-[12.5px] text-ink-500 hover:text-brand-700 transition-colors">
-            ← 返回用户门户
+          <RouterLink
+            to="/portal"
+            class="inline-flex items-center gap-1 text-[12.5px] text-ink-500 hover:text-brand-700 transition-colors"
+          >
+            <KbIcon name="chevron" :size="12" class="rotate-180" />
+            返回用户门户
           </RouterLink>
         </p>
       </div>

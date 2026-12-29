@@ -147,7 +147,11 @@ onMounted(async () => {
           :class="String(productId) === String(p.id) ? 'bg-brand-600 text-white border-brand-600 shadow-[0_1px_2px_rgba(14,46,38,.2)]' : 'bg-white text-ink-600 border-ink-300 hover:border-ink-400 hover:bg-paper-50'"
           @click="setQuery({ product_id: p.id })"
         >
-          {{ p.icon }} {{ p.name }}
+          <span
+            v-if="p.icon"
+            class="rh-picon mr-1.5"
+            :class="{ 'rh-picon-on': String(productId) === String(p.id) }"
+          >{{ p.icon }}</span>{{ p.name }}
         </button>
       </div>
       <div class="flex-1" />
@@ -237,7 +241,7 @@ onMounted(async () => {
         <!-- 顶部元信息行：产品归属 + 分类，替代每张卡一个相同的文档图标 -->
         <div class="flex items-start justify-between gap-2 mb-2.5">
           <p class="text-2xs text-ink-400 truncate min-w-0">
-            {{ d.product_icon }} {{ d.product_name }}
+            <span v-if="d.product_icon" class="rh-picon mr-1">{{ d.product_icon }}</span>{{ d.product_name }}
           </p>
           <span v-if="d.category_name" class="rh-tag bg-paper-200 text-ink-600 ring-ink-200 shrink-0">
             {{ d.category_name }}
