@@ -139,11 +139,11 @@ const mobileOpen = ref(false);
 
 .collection-mobile-toggle {
   @apply w-full flex items-center justify-between gap-3 px-3 py-2.5 mb-3
-         rounded-lg border border-ink-200 bg-white text-left;
+         rounded-md border border-ink-200 bg-white text-left;
 }
 
 .collection-panel {
-  @apply hidden lg:block rounded-xl border border-ink-200 bg-white overflow-hidden;
+  @apply hidden lg:block rounded-md border border-ink-200 bg-white overflow-hidden;
 }
 
 /* 移动端展开时显示面板 */
@@ -152,11 +152,11 @@ const mobileOpen = ref(false);
 }
 
 .collection-switch {
-  @apply flex flex-wrap gap-1.5 p-2.5 border-b border-ink-200 bg-ink-50/70;
+  @apply flex flex-wrap gap-1.5 p-2.5 border-b border-ink-200/80 bg-paper-50;
 }
 
 .collection-switch-item {
-  @apply text-xs px-2 py-1 rounded-md text-ink-600 hover:bg-white transition-colors;
+  @apply text-xs px-2 py-1 rounded text-ink-600 hover:bg-white transition-colors;
 }
 
 .collection-switch-item-active {
@@ -164,7 +164,7 @@ const mobileOpen = ref(false);
 }
 
 .collection-head {
-  @apply p-3.5 border-b border-ink-100;
+  @apply p-3.5 border-b border-ink-200/70;
 }
 
 .collection-list {
@@ -172,7 +172,7 @@ const mobileOpen = ref(false);
 }
 
 .collection-item {
-  @apply flex items-start gap-2.5 p-2 rounded-lg hover:bg-ink-50 transition-colors;
+  @apply flex items-start gap-2.5 p-2 rounded hover:bg-paper-100 transition-colors;
 }
 
 .collection-item-active {
@@ -181,7 +181,7 @@ const mobileOpen = ref(false);
 
 .collection-index {
   @apply w-5 h-5 shrink-0 rounded grid place-items-center text-[11px]
-         font-semibold tabular-nums bg-ink-100 text-ink-500 mt-0.5;
+         font-semibold tabular-nums bg-paper-200 text-ink-500 mt-0.5;
 }
 
 .collection-index-active {
@@ -205,10 +205,10 @@ const mobileOpen = ref(false);
 }
 
 .collection-type-doc {
-  @apply bg-sky-50 text-sky-700 ring-sky-200;
+  @apply bg-brand-50 text-brand-700 ring-brand-200;
 }
 
 .collection-type-video {
-  @apply bg-violet-50 text-violet-700 ring-violet-200;
+  @apply bg-clay-50 text-clay-700 ring-clay-200;
 }
 </style>

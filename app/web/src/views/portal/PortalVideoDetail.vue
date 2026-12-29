@@ -8,6 +8,7 @@ import { portalApi, videoApi } from '@/api';
 import { useAuthStore } from '@/stores/auth';
 import PortalAccessGate from '@/components/PortalAccessGate.vue';
 import PortalCollectionAside from '@/components/PortalCollectionAside.vue';
+import KbIcon from '@/components/kb/KbIcon.vue';
 
 const route = useRoute();
 const auth = useAuthStore();
@@ -169,29 +170,38 @@ onBeforeUnmount(destroyPlayer);
     back-label="返回视频列表"
   />
 
-  <div v-else class="max-w-7xl mx-auto px-4 lg:px-6 py-8">
+  <div v-else class="max-w-[1240px] mx-auto px-4 lg:px-8 py-7">
+    <!-- 骨架 -->
     <div v-if="loading" class="animate-pulse">
-      <div class="aspect-video bg-ink-100 rounded-xl mb-4" />
-      <div class="h-6 w-1/2 bg-ink-100 rounded" />
+      <div class="h-3 w-40 rounded bg-paper-200 mb-5" />
+      <div class="h-7 w-1/2 rounded bg-paper-200 mb-4" />
+      <div class="aspect-video bg-paper-200 rounded-md" />
     </div>
 
-    <div v-else-if="error" class="rh-card p-12 text-center">
-      <div class="text-3xl mb-3">⚠</div>
-      <p class="text-ink-500 mb-4">{{ error }}</p>
-      <RouterLink :to="{ name: 'portal-videos' }" class="rh-btn-secondary">返回视频列表</RouterLink>
+    <!-- 错误 -->
+    <div v-else-if="error" class="rh-card-flat rh-empty">
+      <div class="rh-empty-mark"><KbIcon name="alert" :size="20" /></div>
+      <p class="rh-empty-title">视频加载失败</p>
+      <p class="rh-empty-desc">{{ error }}</p>
+      <RouterLink :to="{ name: 'portal-videos' }" class="rh-btn-secondary rh-btn-sm mt-4">
+        返回视频列表
+      </RouterLink>
     </div>
 
     <template v-else-if="video">
-      <nav class="flex items-center gap-1.5 text-sm text-ink-500 mb-4">
-        <RouterLink :to="{ name: 'portal-home' }" class="hover:text-brand-600">首页</RouterLink>
-        <span class="text-ink-300">/</span>
-        <RouterLink :to="{ name: 'portal-videos' }" class="hover:text-brand-600">视频教程</RouterLink>
+      <!-- 面包屑 -->
+      <nav class="flex items-center gap-1 text-xs text-ink-400 mb-4">
+        <RouterLink :to="{ name: 'portal-home' }" class="hover:text-brand-700">首页</RouterLink>
+        <KbIcon name="chevron" :size="10" class="text-ink-300" />
+        <RouterLink :to="{ name: 'portal-videos' }" class="hover:text-brand-700">视频教程</RouterLink>
+        <KbIcon name="chevron" :size="10" class="text-ink-300" />
+        <span class="text-ink-600 truncate max-w-[280px]">{{ video.title }}</span>
       </nav>
 
       <!-- 两栏：左侧合集目录（若该视频属于某个合集）+ 右侧播放器与信息 -->
       <div
         class="lg:grid lg:items-start"
-        :class="hasCollection ? 'lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8' : 'lg:grid-cols-1 lg:gap-0'"
+        :class="hasCollection ? 'lg:grid-cols-[272px_minmax(0,1fr)] lg:gap-9' : 'lg:grid-cols-1 lg:gap-0'"
       >
         <PortalCollectionAside
           :contexts="video.collection_context"
@@ -200,40 +210,70 @@ onBeforeUnmount(destroyPlayer);
         />
 
         <div class="min-w-0">
-      <h1 class="text-2xl font-bold text-ink-900 mb-4">{{ video.title }}</h1>
+          <!-- 标题区 -->
+          <header class="pb-4 mb-4 border-b border-ink-300/70">
+            <p class="rh-eyebrow">Screencast · 视频教程</p>
+            <h1 class="mt-1.5 text-[26px] leading-tight font-semibold tracking-tight text-ink-900">
+              {{ video.title }}
+            </h1>
+            <div class="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-2xs text-ink-500">
+              <span v-if="video.product_name" class="inline-flex items-center gap-1">
+                <span class="text-[13px] leading-none">{{ video.product_icon }}</span>
+                {{ video.product_name }}
+              </span>
+              <span class="text-ink-200">·</span>
+              <span class="tabular-nums">{{ video.view_count }} 次观看</span>
+              <template v-if="video.updated_at">
+                <span class="text-ink-200">·</span>
+                <span>更新于 {{ video.updated_at }}</span>
+              </template>
+              <template v-if="!isEmbed && duration">
+                <span class="text-ink-200">·</span>
+                <span class="tabular-nums">进度 {{ fmt(currentTime) }} / {{ fmt(duration) }}</span>
+              </template>
+              <span v-if="resumed" class="rh-tag bg-clay-50 text-clay-700 ring-clay-200">
+                已从上次位置继续
+              </span>
+            </div>
+          </header>
 
-      <!-- 播放器 -->
-      <div class="rh-card overflow-hidden bg-ink-950">
-        <div v-if="isEmbed" class="aspect-video">
-          <!-- eslint-disable-next-line vue/no-v-html -->
-          <div class="w-full h-full" v-html="video.embed_code" />
-        </div>
-        <div v-else class="aspect-video">
-          <video
-            ref="player"
-            class="w-full h-full"
-            controls
-            playsinline
-            preload="metadata"
-            :poster="video.cover || undefined"
-            @timeupdate="onTimeUpdate"
-          />
-        </div>
-      </div>
+          <!-- 播放器：外框一条深色发丝线，画面本身留纯黑，不与纸面抢注意力 -->
+          <div class="rounded-md overflow-hidden bg-ink-950 ring-1 ring-ink-900/10">
+            <div v-if="isEmbed" class="aspect-video">
+              <!-- eslint-disable-next-line vue/no-v-html -->
+              <div class="w-full h-full" v-html="video.embed_code" />
+            </div>
+            <div v-else class="aspect-video">
+              <video
+                ref="player"
+                class="w-full h-full"
+                controls
+                playsinline
+                preload="metadata"
+                :poster="video.cover || undefined"
+                @timeupdate="onTimeUpdate"
+              />
+            </div>
+          </div>
 
-      <!-- 元信息 -->
-      <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-500">
-        <span>{{ video.product_icon }} {{ video.product_name }}</span>
-        <span>{{ video.view_count }} 次观看</span>
-        <span v-if="video.updated_at">更新于 {{ video.updated_at }}</span>
-        <span v-if="!isEmbed && duration">进度 {{ fmt(currentTime) }} / {{ fmt(duration) }}</span>
-        <span v-if="resumed" class="rh-tag bg-amber-50 text-amber-700 ring-amber-300">已从上次位置继续</span>
-      </div>
+          <!-- 简介 -->
+          <section v-if="video.description" class="mt-6">
+            <h2 class="rh-eyebrow">视频简介</h2>
+            <p class="mt-2 text-[13.5px] leading-[1.8] text-ink-700 whitespace-pre-line">
+              {{ video.description }}
+            </p>
+          </section>
 
-      <div v-if="video.description" class="rh-card p-5 mt-5">
-        <h2 class="text-sm font-semibold text-ink-900 mb-2">视频简介</h2>
-        <p class="text-sm text-ink-600 leading-relaxed whitespace-pre-line">{{ video.description }}</p>
-      </div>
+          <!-- 底部返回 -->
+          <div class="mt-8 pt-4 border-t border-ink-200/80">
+            <RouterLink
+              :to="{ name: 'portal-videos' }"
+              class="group inline-flex items-center gap-1 text-[13px] text-ink-500 hover:text-brand-700"
+            >
+              <KbIcon name="chevron" :size="12" class="rotate-180 transition-transform group-hover:-translate-x-0.5" />
+              返回视频列表
+            </RouterLink>
+          </div>
         </div>
       </div>
     </template>

@@ -8,6 +8,7 @@ import { rawRequest } from '@/composables/useRawApi';
 import { toastSuccess, toastError } from '@/composables/useToast';
 import { formatNumber, formatBytes } from '@/composables/useFormat';
 import RhModal from '@/components/RhModal.vue';
+import KbIcon from '@/components/kb/KbIcon.vue';
 
 const loading = ref(true);
 const error = ref('');
@@ -253,40 +254,53 @@ onMounted(() => {
 <template>
   <div class="space-y-4">
     <!-- 页头 -->
-    <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="rh-page-head">
       <div>
-        <h2 class="text-lg font-semibold text-ink-900">产品与版本</h2>
-        <p class="text-sm text-ink-500 mt-0.5">维护产品信息、分类结构，并验证自动升级 API</p>
+        <h2 class="rh-page-title">产品与版本</h2>
+        <p class="rh-page-sub">
+          共 <b>{{ products.length }}</b> 个产品 · 维护产品信息与分类结构，并验证自动升级 API
+        </p>
       </div>
-      <button class="rh-btn-primary" @click="openProduct(null)">新建产品</button>
+      <div class="rh-page-actions">
+        <button class="rh-btn-secondary" :disabled="loading" @click="load">
+          <KbIcon name="refresh" :size="14" />刷新
+        </button>
+        <button class="rh-btn-primary" @click="openProduct(null)">
+          <KbIcon name="plus" :size="15" />新建产品
+        </button>
+      </div>
     </div>
 
     <!-- 加载 / 错误 -->
     <div v-if="loading" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
       <div v-for="i in 3" :key="i" class="rh-card p-5 space-y-3">
-        <div class="h-5 w-24 rounded bg-ink-100 animate-pulse" />
-        <div class="h-3 w-full rounded bg-ink-100 animate-pulse" />
+        <div class="h-5 w-24 rounded bg-paper-200 animate-pulse" />
+        <div class="h-3 w-full rounded bg-paper-200 animate-pulse" />
       </div>
     </div>
-    <div v-else-if="error" class="rh-card p-12 text-center">
-      <p class="text-sm text-red-600">{{ error }}</p>
+    <div v-else-if="error" class="rh-card-flat rh-empty">
+      <div class="rh-empty-mark"><KbIcon name="alert" :size="20" /></div>
+      <p class="rh-empty-title">加载失败</p>
+      <p class="rh-empty-desc">{{ error }}</p>
       <button class="rh-btn-secondary rh-btn-sm mt-4" @click="load">重新加载</button>
     </div>
 
     <template v-else>
       <!-- 产品列表 -->
-      <div v-if="!products.length" class="rh-card p-14 text-center">
-        <div class="w-12 h-12 mx-auto rounded-xl bg-ink-100 grid place-items-center text-ink-400 text-lg">◫</div>
-        <p class="mt-3 text-sm font-medium text-ink-700">还没有产品</p>
-        <p class="mt-1 text-xs text-ink-400">创建产品后即可为其分配文档、视频与安装包</p>
-        <button class="rh-btn-primary rh-btn-sm mt-4" @click="openProduct(null)">新建产品</button>
+      <div v-if="!products.length" class="rh-card-flat rh-empty">
+        <div class="rh-empty-mark"><KbIcon name="layers" :size="20" /></div>
+        <p class="rh-empty-title">还没有产品</p>
+        <p class="rh-empty-desc">创建产品后即可为其分配文档、视频与安装包</p>
+        <button class="rh-btn-primary rh-btn-sm mt-4" @click="openProduct(null)">
+          <KbIcon name="plus" :size="14" />新建产品
+        </button>
       </div>
 
       <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         <div v-for="p in products" :key="p.id" class="rh-card p-5 rh-card-hover flex flex-col">
           <div class="flex items-start gap-3">
             <div
-              class="w-10 h-10 rounded-lg bg-brand-50 text-brand-700 grid place-items-center text-lg shrink-0 border border-brand-100"
+              class="w-10 h-10 rounded-md bg-brand-50 text-brand-700 grid place-items-center text-[19px] leading-none shrink-0 border border-brand-100"
             >
               {{ p.icon || '📦' }}
             </div>
@@ -294,14 +308,12 @@ onMounted(() => {
               <p class="font-semibold text-ink-900 truncate">{{ p.name }}</p>
               <p class="text-xs text-ink-400 font-mono truncate mt-0.5">{{ p.code }}</p>
             </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button class="rh-btn-ghost rh-btn-sm !px-2" title="编辑" @click="openProduct(p)">✎</button>
-              <button
-                class="rh-btn-ghost rh-btn-sm !px-2 text-red-600 hover:bg-red-50"
-                title="删除"
-                @click="removingProduct = p"
-              >
-                ✕
+            <div class="flex items-center gap-0.5 shrink-0 -mt-1 -mr-1">
+              <button class="rh-iconbtn" title="编辑产品" @click="openProduct(p)">
+                <KbIcon name="edit" :size="15" />
+              </button>
+              <button class="rh-iconbtn is-danger" title="删除产品" @click="removingProduct = p">
+                <KbIcon name="trash" :size="15" />
               </button>
             </div>
           </div>
@@ -310,30 +322,43 @@ onMounted(() => {
             {{ p.description || '暂无描述' }}
           </p>
 
-          <div class="mt-3 flex items-center gap-3 text-xs text-ink-500">
-            <span>文档 {{ formatNumber(p.doc_count) }}</span>
-            <span>视频 {{ formatNumber(p.video_count) }}</span>
-            <span>安装包 {{ formatNumber(p.pkg_count) }}</span>
+          <!-- 关联数量：用小号数字条，不用三行文字 -->
+          <div class="mt-3 flex items-center gap-4 text-xs text-ink-500 tabular-nums">
+            <span><span class="rh-figure text-[13px] text-ink-800">{{ formatNumber(p.doc_count) }}</span> 文档</span>
+            <span><span class="rh-figure text-[13px] text-ink-800">{{ formatNumber(p.video_count) }}</span> 视频</span>
+            <span><span class="rh-figure text-[13px] text-ink-800">{{ formatNumber(p.pkg_count) }}</span> 安装包</span>
           </div>
 
           <!-- 分类 -->
-          <div class="mt-4 pt-3 border-t border-ink-100">
+          <div class="mt-4 pt-3 border-t border-ink-200/70">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-medium text-ink-500">
-                分类
-                <span class="text-ink-400">（{{ categoryCounts[p.id] || 0 }}）</span>
+              <span class="rh-eyebrow">
+                分类 <span class="rh-figure tracking-normal text-ink-500">{{ categoryCounts[p.id] || 0 }}</span>
               </span>
-              <button class="rh-btn-ghost rh-btn-sm !px-2" @click="openCategory(p, null)">+ 新建</button>
+              <button class="rh-btn-ghost rh-btn-sm !py-0.5 !px-1.5" @click="openCategory(p, null)">
+                <KbIcon name="plus" :size="12" />新建
+              </button>
             </div>
             <div v-if="categoriesOf(p.id).length" class="flex flex-wrap gap-1.5">
+              <!-- 分类标签：点名称即重命名，右侧一个 × 删除。
+                   不在 12px 的小方块里同时塞「编辑 + 删除」两个图标 —— 那个尺寸下铅笔和叉看不出区别。 -->
               <span
                 v-for="c in categoriesOf(p.id)"
                 :key="c.id"
-                class="inline-flex items-center gap-1 rounded-md bg-ink-100 px-2 py-0.5 text-xs text-ink-600"
+                class="inline-flex items-center rounded border border-ink-200 bg-paper-50 pl-2 pr-1 py-0.5 text-xs text-ink-600"
               >
-                {{ c.name }}
-                <button class="text-ink-400 hover:text-brand-600" title="重命名" @click="openCategory(p, c)">✎</button>
-                <button class="text-ink-400 hover:text-red-600" title="删除" @click="removingCategory = c">✕</button>
+                <button
+                  class="hover:text-brand-700 hover:underline underline-offset-2"
+                  title="点击重命名"
+                  @click="openCategory(p, c)"
+                >{{ c.name }}</button>
+                <button
+                  class="grid place-items-center w-4 h-4 ml-0.5 rounded text-ink-300 hover:text-clay-700 hover:bg-clay-50"
+                  title="删除分类"
+                  @click="removingCategory = c"
+                >
+                  <KbIcon name="close" :size="11" />
+                </button>
               </span>
             </div>
             <p v-else class="text-xs text-ink-400">暂无分类</p>
@@ -342,104 +367,110 @@ onMounted(() => {
       </div>
 
       <!-- 自动升级 API 演示 -->
-      <div class="rh-card p-5">
-        <header class="mb-4">
-          <h3 class="text-sm font-semibold text-ink-900">自动升级 API 演示</h3>
-          <p class="text-xs text-ink-500 mt-0.5">
-            模拟桌面客户端调用 <code class="font-mono text-ink-600">GET /products/:id/latest</code> 检测新版本
-          </p>
-        </header>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
+      <div class="rh-card overflow-hidden">
+        <div class="px-5 pt-5 pb-4 border-b border-ink-200/70 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <label class="rh-label">产品</label>
-            <select v-model="upgrade.product_id" class="rh-select">
-              <option value="">请选择产品</option>
-              <option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }}</option>
-            </select>
+            <h3 class="text-[15px] font-semibold text-ink-900">自动升级 API 演示</h3>
+            <p class="text-xs text-ink-500 mt-1">
+              模拟桌面客户端调用 <code class="font-mono text-ink-700 bg-paper-200/70 rounded px-1 py-0.5">GET /products/:id/latest</code> 检测新版本
+            </p>
           </div>
-          <div>
-            <label class="rh-label">平台</label>
-            <select v-model="upgrade.platform" class="rh-select">
-              <option v-for="p in meta.platforms" :key="p.key" :value="p.key">{{ p.label }}</option>
-            </select>
-          </div>
-          <div>
-            <label class="rh-label">渠道</label>
-            <select v-model="upgrade.channel" class="rh-select">
-              <option v-for="c in meta.channels" :key="c.key" :value="c.key">{{ c.label }}</option>
-            </select>
-          </div>
-          <div>
-            <label class="rh-label">当前版本</label>
-            <input
-              v-model.trim="upgrade.current"
-              type="text"
-              class="rh-input font-mono"
-              placeholder="留空表示首次安装"
-            />
-          </div>
-          <div class="flex items-end">
-            <button class="rh-btn-primary w-full" :disabled="upgrade.loading" @click="checkUpgrade">
-              {{ upgrade.loading ? '检测中…' : '检测最新版本' }}
-            </button>
-          </div>
+          <span class="rh-tag bg-paper-200 text-ink-500 ring-ink-200 font-mono">debug</span>
         </div>
 
-        <!-- 成功结果 -->
-        <div v-if="upgrade.result" class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50/60 p-4">
-          <div class="flex flex-wrap items-center gap-2 mb-3">
-            <span class="rh-tag bg-emerald-100 text-emerald-800 ring-emerald-300">最新版本</span>
-            <span class="font-mono text-lg font-semibold text-emerald-900">v{{ upgrade.result.version }}</span>
-            <span
-              class="rh-tag"
-              :class="
-                upgrade.result.upgradeRequired
-                  ? 'bg-amber-100 text-amber-800 ring-amber-300'
-                  : 'bg-ink-100 text-ink-600 ring-ink-300'
-              "
-            >
-              {{ upgrade.result.upgradeRequired ? '需要升级' : '已是最新' }}
-            </span>
-            <span v-if="upgrade.result.isBeta" class="rh-tag bg-purple-50 text-purple-700 ring-purple-200">公测版本</span>
+        <div class="p-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
+            <div>
+              <label class="rh-label">产品</label>
+              <select v-model="upgrade.product_id" class="rh-select">
+                <option value="">请选择产品</option>
+                <option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="rh-label">平台</label>
+              <select v-model="upgrade.platform" class="rh-select">
+                <option v-for="p in meta.platforms" :key="p.key" :value="p.key">{{ p.label }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="rh-label">渠道</label>
+              <select v-model="upgrade.channel" class="rh-select">
+                <option v-for="c in meta.channels" :key="c.key" :value="c.key">{{ c.label }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="rh-label">当前版本</label>
+              <input
+                v-model.trim="upgrade.current"
+                type="text"
+                class="rh-input font-mono"
+                placeholder="留空表示首次安装"
+              />
+            </div>
+            <div class="flex items-end">
+              <button class="rh-btn-primary w-full" :disabled="upgrade.loading" @click="checkUpgrade">
+                <KbIcon name="bolt" :size="15" />
+                {{ upgrade.loading ? '检测中…' : '检测最新版本' }}
+              </button>
+            </div>
           </div>
-          <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs">
-            <div class="flex gap-2">
-              <dt class="text-ink-500 w-20 shrink-0">平台 / 渠道</dt>
-              <dd class="text-ink-800 font-mono">{{ upgrade.result.platform }} / {{ upgrade.result.channel }}</dd>
-            </div>
-            <div class="flex gap-2">
-              <dt class="text-ink-500 w-20 shrink-0">文件大小</dt>
-              <dd class="text-ink-800 tabular-nums">{{ formatBytes(upgrade.result.sizeBytes) }}</dd>
-            </div>
-            <div class="flex gap-2 min-w-0">
-              <dt class="text-ink-500 w-20 shrink-0">SHA256</dt>
-              <dd class="text-ink-800 font-mono truncate" :title="upgrade.result.sha256">{{ upgrade.result.sha256 || '—' }}</dd>
-            </div>
-            <div class="flex gap-2 min-w-0">
-              <dt class="text-ink-500 w-20 shrink-0">下载地址</dt>
-              <dd class="text-ink-800 font-mono truncate" :title="upgrade.result.downloadUrl">{{ upgrade.result.downloadUrl }}</dd>
-            </div>
-          </dl>
-        </div>
 
-        <!-- 错误结果 -->
-        <div v-else-if="upgrade.errorCode" class="mt-4 rounded-lg border border-amber-200 bg-amber-50/60 p-4">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="rh-tag bg-amber-100 text-amber-800 ring-amber-300">错误码</span>
-            <span class="font-mono text-sm font-semibold text-amber-900">{{ upgrade.errorCode }}</span>
+          <!-- 成功结果 -->
+          <div v-if="upgrade.result" class="mt-4 rounded-md border border-brand-200 bg-brand-50/50 p-4">
+            <div class="flex flex-wrap items-center gap-2 mb-3">
+              <span class="rh-tag bg-white text-brand-800 ring-brand-200">最新版本</span>
+              <span class="font-mono text-lg font-semibold text-brand-900">v{{ upgrade.result.version }}</span>
+              <span
+                class="rh-tag"
+                :class="
+                  upgrade.result.upgradeRequired
+                    ? 'bg-clay-50 text-clay-700 ring-clay-200'
+                    : 'bg-white text-ink-600 ring-ink-200'
+                "
+              >
+                {{ upgrade.result.upgradeRequired ? '需要升级' : '已是最新' }}
+              </span>
+              <span v-if="upgrade.result.isBeta" class="rh-tag bg-white text-clay-700 ring-clay-200">公测版本</span>
+            </div>
+            <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs">
+              <div class="flex gap-2">
+                <dt class="text-ink-500 w-20 shrink-0">平台 / 渠道</dt>
+                <dd class="text-ink-800 font-mono">{{ upgrade.result.platform }} / {{ upgrade.result.channel }}</dd>
+              </div>
+              <div class="flex gap-2">
+                <dt class="text-ink-500 w-20 shrink-0">文件大小</dt>
+                <dd class="text-ink-800 tabular-nums">{{ formatBytes(upgrade.result.sizeBytes) }}</dd>
+              </div>
+              <div class="flex gap-2 min-w-0">
+                <dt class="text-ink-500 w-20 shrink-0">SHA256</dt>
+                <dd class="text-ink-800 font-mono truncate" :title="upgrade.result.sha256">{{ upgrade.result.sha256 || '—' }}</dd>
+              </div>
+              <div class="flex gap-2 min-w-0">
+                <dt class="text-ink-500 w-20 shrink-0">下载地址</dt>
+                <dd class="text-ink-800 font-mono truncate" :title="upgrade.result.downloadUrl">{{ upgrade.result.downloadUrl }}</dd>
+              </div>
+            </dl>
           </div>
-          <p class="mt-2 text-sm text-amber-900">
-            {{ ERROR_HINTS[upgrade.errorCode] || upgrade.errorMessage }}
-          </p>
-          <p v-if="upgrade.errorMessage && ERROR_HINTS[upgrade.errorCode]" class="mt-1 text-xs text-amber-700/80">
-            服务端提示：{{ upgrade.errorMessage }}
+
+          <!-- 错误结果 -->
+          <div v-else-if="upgrade.errorCode" class="mt-4 rounded-md border border-clay-200 bg-clay-50/50 p-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rh-tag bg-white text-clay-700 ring-clay-200">错误码</span>
+              <span class="font-mono text-sm font-semibold text-clay-700">{{ upgrade.errorCode }}</span>
+            </div>
+            <p class="mt-2 text-sm text-ink-800">
+              {{ ERROR_HINTS[upgrade.errorCode] || upgrade.errorMessage }}
+            </p>
+            <p v-if="upgrade.errorMessage && ERROR_HINTS[upgrade.errorCode]" class="mt-1 text-xs text-ink-500">
+              服务端提示：{{ upgrade.errorMessage }}
+            </p>
+          </div>
+
+          <p v-else class="mt-4 text-xs text-ink-400">
+            选择产品、平台与渠道后点击「检测最新版本」，即可查看客户端检测更新的返回结构与错误语义。
           </p>
         </div>
-
-        <p v-else class="mt-4 text-xs text-ink-400">
-          选择产品、平台与渠道后点击「检测最新版本」，即可查看客户端检测更新的返回结构与错误语义。
-        </p>
       </div>
     </template>
 
@@ -451,7 +482,7 @@ onMounted(() => {
     >
       <div class="space-y-4">
         <div>
-          <label class="rh-label">产品名称 <span class="text-red-500">*</span></label>
+          <label class="rh-label">产品名称 <span class="text-clay-600">*</span></label>
           <input v-model="productForm.name" type="text" class="rh-input" placeholder="例如：Nova 办公套件" />
           <p v-if="productError" class="rh-field-error">{{ productError }}</p>
         </div>
@@ -499,7 +530,7 @@ onMounted(() => {
           </select>
         </div>
         <div>
-          <label class="rh-label">分类名称 <span class="text-red-500">*</span></label>
+          <label class="rh-label">分类名称 <span class="text-clay-600">*</span></label>
           <input v-model="categoryForm.name" type="text" class="rh-input" placeholder="例如：快速入门" />
         </div>
         <div v-if="!editingCategory">

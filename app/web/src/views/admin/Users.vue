@@ -7,6 +7,7 @@ import { adminApi } from '@/api';
 import { toastSuccess, toastError } from '@/composables/useToast';
 import { formatTime } from '@/composables/useFormat';
 import RhModal from '@/components/RhModal.vue';
+import KbIcon from '@/components/kb/KbIcon.vue';
 
 const ROLES = [
   { key: 'admin', label: '发布管理员', desc: '拥有全部模块的读写权限' },
@@ -164,42 +165,58 @@ onMounted(load);
 <template>
   <div class="space-y-4">
     <!-- 页头 -->
-    <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="rh-page-head">
       <div>
-        <h2 class="text-lg font-semibold text-ink-900">用户权限</h2>
-        <p class="text-sm text-ink-500 mt-0.5">共 {{ list.length }} 个账号，按角色分配管理权限</p>
+        <h2 class="rh-page-title">用户权限</h2>
+        <p class="rh-page-sub">共 <b>{{ list.length }}</b> 个账号 · 按角色分配管理权限</p>
       </div>
-      <button class="rh-btn-primary" @click="openCreate">新建用户</button>
+      <div class="rh-page-actions">
+        <button class="rh-btn-secondary" :disabled="loading" @click="load">
+          <KbIcon name="refresh" :size="14" />刷新
+        </button>
+        <button class="rh-btn-primary" @click="openCreate">
+          <KbIcon name="plus" :size="15" />新建用户
+        </button>
+      </div>
     </div>
 
-    <!-- 角色说明 -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      <div v-for="r in ROLES" :key="r.key" class="rh-card p-4">
-        <p class="text-sm font-medium text-ink-900">{{ r.label }}</p>
-        <p class="text-xs text-ink-500 mt-1">{{ r.desc }}</p>
+    <!-- 角色说明：一条三栏说明带，用发丝线分隔，不做三张并列小卡 -->
+    <div class="rh-card-flat grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-ink-200/70">
+      <div v-for="(r, i) in ROLES" :key="r.key" class="px-4 py-3 flex items-start gap-2.5">
+        <span class="mt-0.5 text-ink-300">
+          <KbIcon :name="i === 0 ? 'lock' : i === 1 ? 'edit' : 'eye'" :size="15" />
+        </span>
+        <div class="min-w-0">
+          <p class="text-[13px] font-medium text-ink-900">{{ r.label }}</p>
+          <p class="text-xs text-ink-500 mt-0.5 leading-relaxed">{{ r.desc }}</p>
+        </div>
       </div>
     </div>
 
     <!-- 列表 -->
-    <div class="rh-card overflow-hidden">
+    <div class="rh-card-flat overflow-hidden">
       <div v-if="loading" class="p-5 space-y-3">
-        <div v-for="i in 4" :key="i" class="h-10 rounded bg-ink-50 animate-pulse" />
+        <div v-for="i in 4" :key="i" class="h-10 rounded bg-paper-200 animate-pulse" />
       </div>
 
-      <div v-else-if="error" class="p-12 text-center">
-        <p class="text-sm text-red-600">{{ error }}</p>
+      <div v-else-if="error" class="rh-empty">
+        <div class="rh-empty-mark"><KbIcon name="alert" :size="20" /></div>
+        <p class="rh-empty-title">用户列表加载失败</p>
+        <p class="rh-empty-desc">{{ error }}</p>
         <button class="rh-btn-secondary rh-btn-sm mt-4" @click="load">重新加载</button>
       </div>
 
-      <div v-else-if="!list.length" class="p-14 text-center">
-        <div class="w-12 h-12 mx-auto rounded-xl bg-ink-100 grid place-items-center text-ink-400 text-lg">☺</div>
-        <p class="mt-3 text-sm font-medium text-ink-700">还没有用户</p>
-        <p class="mt-1 text-xs text-ink-400">创建账号并分配角色</p>
-        <button class="rh-btn-primary rh-btn-sm mt-4" @click="openCreate">新建用户</button>
+      <div v-else-if="!list.length" class="rh-empty">
+        <div class="rh-empty-mark"><KbIcon name="users" :size="20" /></div>
+        <p class="rh-empty-title">还没有用户</p>
+        <p class="rh-empty-desc">创建账号并分配角色</p>
+        <button class="rh-btn-primary rh-btn-sm mt-4" @click="openCreate">
+          <KbIcon name="plus" :size="14" />新建用户
+        </button>
       </div>
 
       <div v-else class="rh-scroll-x">
-        <table class="rh-table min-w-[900px]">
+        <table class="rh-table min-w-[920px]">
           <thead>
             <tr>
               <th>用户名</th>
@@ -213,9 +230,16 @@ onMounted(load);
           </thead>
           <tbody>
             <tr v-for="row in list" :key="row.id">
-              <td class="font-medium text-ink-900 whitespace-nowrap">{{ row.username }}</td>
+              <td class="whitespace-nowrap">
+                <div class="flex items-center gap-2">
+                  <span
+                    class="w-6 h-6 rounded grid place-items-center text-[11px] font-semibold bg-paper-200 text-ink-600 shrink-0"
+                  >{{ (row.username || '?').slice(0, 1).toUpperCase() }}</span>
+                  <span class="font-medium text-ink-900">{{ row.username }}</span>
+                </div>
+              </td>
               <td class="text-ink-700 whitespace-nowrap">{{ row.display_name || '—' }}</td>
-              <td class="text-ink-600 whitespace-nowrap">{{ row.email || '—' }}</td>
+              <td class="text-ink-500 whitespace-nowrap text-xs">{{ row.email || '—' }}</td>
               <td class="whitespace-nowrap">
                 <select
                   class="rh-select !py-1 !text-xs !w-[124px]"
@@ -231,8 +255,8 @@ onMounted(load);
                   class="rh-tag"
                   :class="
                     row.status === 'active'
-                      ? 'bg-emerald-50 text-emerald-700 ring-emerald-300'
-                      : 'bg-ink-100 text-ink-500 ring-ink-300'
+                      ? 'bg-brand-50 text-brand-700 ring-brand-200'
+                      : 'bg-paper-200 text-ink-500 ring-ink-200'
                   "
                 >
                   {{ row.status === 'active' ? '正常' : '已禁用' }}
@@ -240,11 +264,19 @@ onMounted(load);
               </td>
               <td class="whitespace-nowrap text-ink-500 text-xs">{{ formatTime(row.last_login_at) }}</td>
               <td class="text-right whitespace-nowrap">
-                <button class="rh-btn-ghost rh-btn-sm" @click="openReset(row)">重置密码</button>
-                <button class="rh-btn-ghost rh-btn-sm" :disabled="busy" @click="toggleStatus(row)">
-                  {{ row.status === 'active' ? '禁用' : '启用' }}
-                </button>
-                <button class="rh-btn-ghost rh-btn-sm text-red-600 hover:bg-red-50" @click="removing = row">删除</button>
+                <div class="inline-flex items-center gap-0.5">
+                  <button
+                    class="rh-btn-ghost rh-btn-sm !px-2 !text-[12px]"
+                    :disabled="busy"
+                    @click="toggleStatus(row)"
+                  >{{ row.status === 'active' ? '禁用' : '启用' }}</button>
+                  <button class="rh-iconbtn" title="重置密码" @click="openReset(row)">
+                    <KbIcon name="lock" :size="15" />
+                  </button>
+                  <button class="rh-iconbtn is-danger" title="删除用户" @click="removing = row">
+                    <KbIcon name="trash" :size="15" />
+                  </button>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -257,7 +289,7 @@ onMounted(load);
       <div class="space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="rh-label">用户名 <span class="text-red-500">*</span></label>
+            <label class="rh-label">用户名 <span class="text-clay-600">*</span></label>
             <input
               v-model.trim="form.username"
               type="text"
@@ -274,7 +306,7 @@ onMounted(load);
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="rh-label">密码 <span class="text-red-500">*</span></label>
+            <label class="rh-label">密码 <span class="text-clay-600">*</span></label>
             <input
               v-model="form.password"
               type="password"
@@ -303,8 +335,8 @@ onMounted(load);
             <label
               v-for="r in ROLES"
               :key="r.key"
-              class="flex items-start gap-2.5 rounded-lg border border-ink-200 px-3 py-2.5 cursor-pointer transition-colors"
-              :class="form.role === r.key ? 'border-brand-400 bg-brand-50/50' : 'hover:bg-ink-50'"
+              class="flex items-start gap-2.5 rounded-md border border-ink-200 px-3 py-2.5 cursor-pointer transition-colors"
+              :class="form.role === r.key ? 'border-brand-500 bg-brand-50/60' : 'hover:bg-paper-100'"
             >
               <input v-model="form.role" type="radio" :value="r.key" class="mt-0.5 accent-brand-600" />
               <span>

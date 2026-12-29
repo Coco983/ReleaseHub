@@ -7,6 +7,7 @@ import { adminApi } from '@/api';
 import { toastError } from '@/composables/useToast';
 import { formatNumber, formatTime } from '@/composables/useFormat';
 import RhPagination from '@/components/RhPagination.vue';
+import KbIcon from '@/components/kb/KbIcon.vue';
 
 const ACTION_LABELS = {
   login: '登录',
@@ -36,14 +37,14 @@ const TARGET_LABELS = {
 };
 
 const ACTION_TONE = {
-  delete: 'bg-red-50 text-red-700 ring-red-200',
-  rollback: 'bg-amber-50 text-amber-700 ring-amber-300',
-  change_status: 'bg-amber-50 text-amber-700 ring-amber-300',
-  release: 'bg-emerald-50 text-emerald-700 ring-emerald-300',
+  delete: 'bg-clay-50 text-clay-700 ring-clay-200',
+  rollback: 'bg-paper-200 text-ink-600 ring-ink-300',
+  change_status: 'bg-paper-200 text-ink-600 ring-ink-300',
+  release: 'bg-brand-50 text-brand-700 ring-brand-200',
   upload_merge: 'bg-brand-50 text-brand-700 ring-brand-200',
-  create: 'bg-emerald-50 text-emerald-700 ring-emerald-300',
-  login: 'bg-ink-100 text-ink-600 ring-ink-300',
-  logout: 'bg-ink-100 text-ink-600 ring-ink-300',
+  create: 'bg-brand-50 text-brand-700 ring-brand-200',
+  login: 'bg-white text-ink-500 ring-ink-200',
+  logout: 'bg-white text-ink-500 ring-ink-200',
 };
 
 const loading = ref(true);
@@ -100,64 +101,71 @@ onMounted(load);
 <template>
   <div class="space-y-4">
     <!-- 页头 -->
-    <div>
-      <h2 class="text-lg font-semibold text-ink-900">操作日志</h2>
-      <p class="text-sm text-ink-500 mt-0.5">共 {{ formatNumber(total) }} 条记录，追踪后台所有写操作</p>
+    <div class="rh-page-head">
+      <div>
+        <h2 class="rh-page-title">操作日志</h2>
+        <p class="rh-page-sub">共 <b>{{ formatNumber(total) }}</b> 条记录 · 追踪后台所有写操作</p>
+      </div>
+      <div class="rh-page-actions">
+        <button class="rh-btn-secondary" :disabled="loading" @click="load">
+          <KbIcon name="refresh" :size="14" />刷新
+        </button>
+      </div>
     </div>
 
     <!-- 筛选 -->
-    <div class="rh-card p-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-        <div>
-          <label class="rh-label">动作</label>
-          <select v-model="query.action" class="rh-select" @change="applyFilters">
-            <option value="">全部动作</option>
-            <option v-for="(label, key) in ACTION_LABELS" :key="key" :value="key">{{ label }}</option>
-          </select>
-        </div>
-        <div>
-          <label class="rh-label">对象类型</label>
-          <select v-model="query.target_type" class="rh-select" @change="applyFilters">
-            <option value="">全部类型</option>
-            <option v-for="(label, key) in TARGET_LABELS" :key="key" :value="key">{{ label }}</option>
-          </select>
-        </div>
-        <div>
-          <label class="rh-label">关键词</label>
-          <div class="flex gap-2">
-            <input
-              v-model.trim="query.keyword"
-              type="search"
-              class="rh-input"
-              placeholder="用户名 / 详情 / 动作"
-              @keyup.enter="applyFilters"
-            />
-            <button class="rh-btn-secondary shrink-0" @click="applyFilters">搜索</button>
-          </div>
-        </div>
-        <div class="flex items-end">
-          <button v-if="hasFilter" class="rh-btn-ghost w-full" @click="resetFilters">清除筛选条件</button>
+    <div class="rh-filterbar">
+      <div class="rh-field">
+        <label class="rh-label">动作</label>
+        <select v-model="query.action" class="rh-select" @change="applyFilters">
+          <option value="">全部动作</option>
+          <option v-for="(label, key) in ACTION_LABELS" :key="key" :value="key">{{ label }}</option>
+        </select>
+      </div>
+      <div class="rh-field">
+        <label class="rh-label">对象类型</label>
+        <select v-model="query.target_type" class="rh-select" @change="applyFilters">
+          <option value="">全部类型</option>
+          <option v-for="(label, key) in TARGET_LABELS" :key="key" :value="key">{{ label }}</option>
+        </select>
+      </div>
+      <div class="rh-field is-wide">
+        <label class="rh-label">关键词</label>
+        <div class="flex gap-2">
+          <input
+            v-model.trim="query.keyword"
+            type="search"
+            class="rh-input"
+            placeholder="用户名 / 详情 / 动作"
+            @keyup.enter="applyFilters"
+          />
+          <button class="rh-btn-secondary shrink-0" @click="applyFilters">
+            <KbIcon name="search" :size="14" />搜索
+          </button>
         </div>
       </div>
+      <button v-if="hasFilter" class="rh-btn-ghost rh-btn-sm mb-0.5 shrink-0" @click="resetFilters">
+        清除筛选
+      </button>
     </div>
 
     <!-- 列表 -->
-    <div class="rh-card overflow-hidden">
+    <div class="rh-card-flat overflow-hidden">
       <div v-if="loading" class="p-5 space-y-3">
-        <div v-for="i in 6" :key="i" class="h-10 rounded bg-ink-50 animate-pulse" />
+        <div v-for="i in 6" :key="i" class="h-10 rounded bg-paper-200 animate-pulse" />
       </div>
 
-      <div v-else-if="error" class="p-12 text-center">
-        <p class="text-sm text-red-600">{{ error }}</p>
+      <div v-else-if="error" class="rh-empty">
+        <div class="rh-empty-mark"><KbIcon name="alert" :size="20" /></div>
+        <p class="rh-empty-title">日志加载失败</p>
+        <p class="rh-empty-desc">{{ error }}</p>
         <button class="rh-btn-secondary rh-btn-sm mt-4" @click="load">重新加载</button>
       </div>
 
-      <div v-else-if="!list.length" class="p-14 text-center">
-        <div class="w-12 h-12 mx-auto rounded-xl bg-ink-100 grid place-items-center text-ink-400 text-lg">≡</div>
-        <p class="mt-3 text-sm font-medium text-ink-700">
-          {{ hasFilter ? '没有匹配的日志' : '暂无操作日志' }}
-        </p>
-        <p class="mt-1 text-xs text-ink-400">
+      <div v-else-if="!list.length" class="rh-empty">
+        <div class="rh-empty-mark"><KbIcon name="list" :size="20" /></div>
+        <p class="rh-empty-title">{{ hasFilter ? '没有匹配的日志' : '暂无操作日志' }}</p>
+        <p class="rh-empty-desc">
           {{ hasFilter ? '试试调整筛选条件' : '后台的写操作会自动记录在这里' }}
         </p>
       </div>
@@ -177,21 +185,25 @@ onMounted(load);
           </thead>
           <tbody>
             <tr v-for="row in list" :key="row.id">
-              <td class="whitespace-nowrap text-ink-500 text-xs">{{ formatTime(row.created_at) }}</td>
+              <td class="whitespace-nowrap text-ink-500 text-xs tabular-nums">{{ formatTime(row.created_at) }}</td>
               <td class="whitespace-nowrap font-medium text-ink-800">{{ row.username || '—' }}</td>
               <td class="whitespace-nowrap">
-                <span class="rh-tag" :class="ACTION_TONE[row.action] || 'bg-ink-100 text-ink-600 ring-ink-300'">
+                <span class="rh-tag" :class="ACTION_TONE[row.action] || 'bg-white text-ink-600 ring-ink-200'">
                   {{ ACTION_LABELS[row.action] || row.action }}
                 </span>
               </td>
               <td class="whitespace-nowrap text-ink-600">
                 {{ TARGET_LABELS[row.target_type] || row.target_type || '—' }}
               </td>
-              <td class="whitespace-nowrap text-ink-500 font-mono text-xs">{{ row.target_id || '—' }}</td>
-              <td class="max-w-[320px] text-ink-700">
+              <td class="text-ink-400 font-mono text-xs">
+                <span class="block max-w-[120px] truncate" :title="row.target_id">{{ row.target_id || '—' }}</span>
+              </td>
+              <td class="max-w-[340px] text-ink-700">
                 <p class="truncate" :title="row.detail">{{ row.detail || '—' }}</p>
               </td>
-              <td class="whitespace-nowrap text-ink-500 font-mono text-xs">{{ row.ip || '—' }}</td>
+              <td class="text-ink-400 font-mono text-xs">
+                <span class="block max-w-[104px] truncate" :title="row.ip">{{ row.ip || '—' }}</span>
+              </td>
             </tr>
           </tbody>
         </table>

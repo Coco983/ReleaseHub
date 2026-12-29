@@ -11,6 +11,7 @@ import { collectionApi } from '@/api';
 import { toastSuccess, toastError, toastInfo } from '@/composables/useToast';
 import { formatTime, formatNumber } from '@/composables/useFormat';
 import RhModal from '@/components/RhModal.vue';
+import KbIcon from '@/components/kb/KbIcon.vue';
 import RhStatusTag from '@/components/RhStatusTag.vue';
 import RhPagination from '@/components/RhPagination.vue';
 import { useAuthStore } from '@/stores/auth';
@@ -255,80 +256,117 @@ watch(() => [query.page, query.pageSize], load);
 
 <template>
   <div>
-    <div class="flex items-center justify-between gap-3 mb-5 flex-wrap">
+    <div class="rh-page-head mb-4">
       <div>
-        <h1 class="text-xl font-bold text-ink-900">教程合集</h1>
-        <p class="text-sm text-ink-500 mt-1">把文档与视频组织成有序的教程目录，供访客按目录学习</p>
+        <h2 class="rh-page-title">教程合集</h2>
+        <p class="rh-page-sub">
+          共 <b>{{ formatNumber(total) }}</b> 个合集 · 把文档与视频组织成有序目录，供访客按序学习
+        </p>
       </div>
-      <button class="rh-btn-primary" @click="openCreate">新建合集</button>
+      <div class="rh-page-actions">
+        <button class="rh-btn-secondary" :disabled="loading" @click="load">
+          <KbIcon name="refresh" :size="14" />刷新
+        </button>
+        <button class="rh-btn-primary" @click="openCreate">
+          <KbIcon name="plus" :size="15" />新建合集
+        </button>
+      </div>
     </div>
 
     <!-- 筛选 -->
-    <div class="rh-card p-4 mb-4">
-      <div class="flex flex-wrap gap-2 items-center">
-        <select v-model="query.status" class="rh-select !w-auto" @change="applyFilters">
+    <div class="rh-filterbar mb-4">
+      <div class="rh-field" style="max-width: 180px">
+        <label class="rh-label">状态</label>
+        <select v-model="query.status" class="rh-select" @change="applyFilters">
           <option value="">全部状态</option>
           <option v-for="s in STATUS_OPTIONS" :key="s.key" :value="s.key">{{ s.label }}</option>
         </select>
-        <input
-          v-model="query.keyword"
-          type="text"
-          class="rh-input !w-56"
-          placeholder="搜索合集标题"
-          @keyup.enter="applyFilters"
-        />
-        <button class="rh-btn-secondary shrink-0" @click="applyFilters">搜索</button>
-        <button v-if="hasFilter" class="rh-btn-ghost rh-btn-sm" @click="resetFilters">清除筛选条件</button>
       </div>
+      <div class="rh-field is-wide">
+        <label class="rh-label">关键词</label>
+        <div class="flex gap-2">
+          <input
+            v-model="query.keyword"
+            type="search"
+            class="rh-input"
+            placeholder="搜索合集标题"
+            @keyup.enter="applyFilters"
+          />
+          <button class="rh-btn-secondary shrink-0" @click="applyFilters">
+            <KbIcon name="search" :size="14" />搜索
+          </button>
+        </div>
+      </div>
+      <button v-if="hasFilter" class="rh-btn-ghost rh-btn-sm mb-0.5 shrink-0" @click="resetFilters">
+        清除筛选
+      </button>
     </div>
 
     <!-- 列表 -->
-    <div class="rh-card overflow-hidden">
-      <div v-if="loading" class="p-10 text-center text-sm text-ink-400">加载中…</div>
-      <div v-else-if="error" class="p-10 text-center">
-        <p class="text-sm text-ink-600 mb-4">{{ error }}</p>
-        <button class="rh-btn-secondary rh-btn-sm" @click="load">重新加载</button>
+    <div class="rh-card-flat overflow-hidden">
+      <div v-if="loading" class="p-5 space-y-3">
+        <div v-for="i in 4" :key="i" class="h-10 rounded bg-paper-200 animate-pulse" />
       </div>
-      <div v-else-if="!list.length" class="p-12 text-center">
-        <div class="text-3xl mb-3">🗂️</div>
-        <p class="text-ink-500 mb-4">还没有教程合集</p>
-        <button class="rh-btn-primary rh-btn-sm" @click="openCreate">新建第一个合集</button>
+      <div v-else-if="error" class="rh-empty">
+        <div class="rh-empty-mark"><KbIcon name="alert" :size="20" /></div>
+        <p class="rh-empty-title">合集列表加载失败</p>
+        <p class="rh-empty-desc">{{ error }}</p>
+        <button class="rh-btn-secondary rh-btn-sm mt-4" @click="load">重新加载</button>
+      </div>
+      <div v-else-if="!list.length" class="rh-empty">
+        <div class="rh-empty-mark"><KbIcon name="book" :size="20" /></div>
+        <p class="rh-empty-title">还没有教程合集</p>
+        <p class="rh-empty-desc">把相关文档与视频串成一条学习路径</p>
+        <button class="rh-btn-primary rh-btn-sm mt-4" @click="openCreate">
+          <KbIcon name="plus" :size="14" />新建第一个合集
+        </button>
       </div>
       <div v-else class="rh-scroll-x">
-        <table class="rh-table min-w-[860px]">
+        <table class="rh-table min-w-[880px]">
           <thead>
             <tr>
               <th>合集标题</th>
-              <th>内容数</th>
+              <th class="text-right">内容数</th>
               <th>状态</th>
-              <th class="text-right">浏览量</th>
+              <th class="text-right">浏览</th>
               <th>更新时间</th>
               <th class="text-right">操作</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="row in list" :key="row.id">
-              <td>
-                <div class="font-medium text-ink-900">{{ row.title }}</div>
-                <div v-if="row.summary" class="text-xs text-ink-500 mt-0.5 line-clamp-1">{{ row.summary }}</div>
+              <td class="max-w-[360px]">
+                <button
+                  class="block max-w-full text-left font-medium text-ink-900 truncate hover:text-brand-700"
+                  @click="openEdit(row)"
+                >{{ row.title }}</button>
+                <p v-if="row.summary" class="text-xs text-ink-400 truncate mt-0.5">{{ row.summary }}</p>
               </td>
-              <td class="tabular-nums text-ink-600">{{ row.item_count }} 项</td>
+              <td class="text-right tabular-nums text-ink-600">{{ row.item_count }} 项</td>
               <td><RhStatusTag kind="doc" :status="row.status" /></td>
               <td class="text-right tabular-nums text-ink-600">{{ formatNumber(row.view_count || 0) }}</td>
               <td class="whitespace-nowrap text-ink-500 text-xs">{{ formatTime(row.updated_at) }}</td>
               <td class="text-right whitespace-nowrap">
-                <button class="rh-btn-ghost rh-btn-sm" :disabled="busy" @click="openEdit(row)">编排</button>
-                <button class="rh-btn-ghost rh-btn-sm" :disabled="busy" @click="togglePublish(row)">
-                  {{ row.status === 'published' ? '下架' : '发布' }}
-                </button>
-                <RouterLink
-                  v-if="row.status === 'published'"
-                  class="rh-btn-ghost rh-btn-sm"
-                  :to="{ name: 'portal-collection', params: { id: row.id } }"
-                  target="_blank"
-                >
-                  预览
-                </RouterLink>
+                <div class="inline-flex items-center gap-0.5">
+                  <button
+                    class="rh-btn-ghost rh-btn-sm !px-2 !text-[12px]"
+                    :class="row.status === 'published' ? 'text-ink-500' : 'text-brand-700'"
+                    :disabled="busy"
+                    @click="togglePublish(row)"
+                  >{{ row.status === 'published' ? '下架' : '发布' }}</button>
+                  <button class="rh-iconbtn" title="编排内容" :disabled="busy" @click="openEdit(row)">
+                    <KbIcon name="list" :size="15" />
+                  </button>
+                  <RouterLink
+                    v-if="row.status === 'published'"
+                    class="rh-iconbtn"
+                    title="在门户预览"
+                    :to="{ name: 'portal-collection', params: { id: row.id } }"
+                    target="_blank"
+                  >
+                    <KbIcon name="external" :size="15" />
+                  </RouterLink>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -351,10 +389,10 @@ watch(() => [query.page, query.pageSize], load);
       size="lg"
       @update:model-value="closeEdit"
     >
-      <div v-if="saving && !editItems.length" class="py-10 text-center text-sm text-ink-400">加载中…</div>
+      <div v-if="saving && !editItems.length" class="py-12 text-center text-sm text-ink-400">加载中…</div>
       <div v-else class="space-y-4">
         <div>
-          <label class="rh-label">合集标题 <span class="text-red-500">*</span></label>
+          <label class="rh-label">合集标题 <span class="text-clay-600">*</span></label>
           <input v-model="editForm.title" type="text" class="rh-input" placeholder="例如：iPOS 新人上手教程" />
         </div>
         <div>
@@ -380,8 +418,8 @@ watch(() => [query.page, query.pageSize], load);
         </div>
 
         <!-- 条目编排 -->
-        <div class="rounded-lg border border-ink-200">
-          <div class="flex items-center justify-between px-3 py-2 border-b border-ink-200 bg-ink-50/70">
+        <div class="rounded-md border border-ink-200">
+          <div class="flex items-center justify-between px-3 py-2 border-b border-ink-200 bg-paper-100">
             <span class="text-sm font-medium text-ink-800">合集目录（{{ editItems.length }} 项）</span>
             <div class="flex gap-2">
               <button class="rh-btn-secondary rh-btn-sm" @click="openPicker">添加内容</button>
@@ -398,12 +436,12 @@ watch(() => [query.page, query.pageSize], load);
           <div v-if="!editItems.length" class="px-4 py-8 text-center text-sm text-ink-400">
             还没有内容，点「添加内容」把文档或视频放进这个合集
           </div>
-          <ul v-else class="divide-y divide-ink-100">
+          <ul v-else class="divide-y divide-ink-200/60">
             <li v-for="(item, idx) in editItems" :key="item.item_id" class="flex items-center gap-3 px-3 py-2.5">
               <span class="w-6 text-center text-xs tabular-nums text-ink-400 shrink-0">{{ idx + 1 }}</span>
               <span
                 class="rh-tag shrink-0"
-                :class="item.resource_type === 'video' ? 'bg-violet-50 text-violet-700 ring-violet-200' : 'bg-sky-50 text-sky-700 ring-sky-200'"
+                :class="item.resource_type === 'video' ? 'bg-clay-50 text-clay-700 ring-clay-200' : 'bg-brand-50 text-brand-700 ring-brand-200'"
               >
                 {{ item.resource_type === 'video' ? '视频' : '文档' }}
               </span>
@@ -414,16 +452,20 @@ watch(() => [query.page, query.pageSize], load);
                 </div>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <button class="rh-btn-ghost rh-btn-sm" :disabled="idx === 0" title="上移" @click="moveItem(idx, -1)">↑</button>
+                <button class="rh-iconbtn" :disabled="idx === 0" title="上移" @click="moveItem(idx, -1)">
+                  <KbIcon name="arrow-up" :size="14" />
+                </button>
                 <button
-                  class="rh-btn-ghost rh-btn-sm"
+                  class="rh-iconbtn"
                   :disabled="idx === editItems.length - 1"
                   title="下移"
                   @click="moveItem(idx, 1)"
                 >
-                  ↓
+                  <KbIcon name="arrow-down" :size="14" />
                 </button>
-                <button class="rh-btn-ghost rh-btn-sm text-red-600" title="移除" @click="removeItem(item)">移除</button>
+                <button class="rh-iconbtn is-danger" title="移除" @click="removeItem(item)">
+                  <KbIcon name="close" :size="14" />
+                </button>
               </div>
             </li>
           </ul>
@@ -458,11 +500,11 @@ watch(() => [query.page, query.pageSize], load);
         </div>
         <div v-if="picking" class="py-8 text-center text-sm text-ink-400">加载中…</div>
         <div v-else-if="!pickList.length" class="py-8 text-center text-sm text-ink-400">没有匹配的内容</div>
-        <ul v-else class="divide-y divide-ink-100 border border-ink-200 rounded-lg max-h-[46vh] overflow-y-auto">
+        <ul v-else class="divide-y divide-ink-200/60 border border-ink-200 rounded-md max-h-[46vh] overflow-y-auto">
           <li v-for="res in pickList" :key="`${res.resource_type}-${res.id}`" class="flex items-center gap-3 px-3 py-2.5">
             <span
               class="rh-tag shrink-0"
-              :class="res.resource_type === 'video' ? 'bg-violet-50 text-violet-700 ring-violet-200' : 'bg-sky-50 text-sky-700 ring-sky-200'"
+              :class="res.resource_type === 'video' ? 'bg-clay-50 text-clay-700 ring-clay-200' : 'bg-brand-50 text-brand-700 ring-brand-200'"
             >
               {{ res.resource_type === 'video' ? '视频' : '文档' }}
             </span>

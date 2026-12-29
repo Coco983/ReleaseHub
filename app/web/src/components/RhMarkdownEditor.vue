@@ -6,6 +6,7 @@
 import { ref, watch, computed, onMounted } from 'vue';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
+import KbIcon from '@/components/kb/KbIcon.vue';
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
@@ -36,17 +37,22 @@ function onInput(e) {
   emit('update:modelValue', e.target.value);
 }
 
+/**
+ * 工具条：H2 / B / I 用字母本身（字体自带、不会缺字形），
+ * 其余一律走内联 SVG —— 本地部署环境经常没有符号字体，
+ * 用「•」「❝」「▦」这类字符当图标会出现豆腐块或大小不一。
+ */
 const TOOLS = [
-  { key: 'h2', icon: 'H2', title: '二级标题', wrap: ['## ', ''] },
-  { key: 'bold', icon: 'B', title: '加粗', wrap: ['**', '**'] },
-  { key: 'italic', icon: 'I', title: '斜体', wrap: ['*', '*'] },
-  { key: 'code', icon: '‹›', title: '行内代码', wrap: ['`', '`'] },
-  { key: 'ul', icon: '•', title: '无序列表', prefix: '- ' },
-  { key: 'ol', icon: '1.', title: '有序列表', prefix: '1. ' },
-  { key: 'quote', icon: '❝', title: '引用', prefix: '> ' },
-  { key: 'link', icon: '🔗', title: '链接', wrap: ['[', '](https://)'] },
-  { key: 'codeblock', icon: '{ }', title: '代码块', wrap: ['```\n', '\n```'] },
-  { key: 'table', icon: '▦', title: '表格', block: '| 列 A | 列 B |\n| --- | --- |\n| 内容 | 内容 |' },
+  { key: 'h2', text: 'H2', title: '二级标题', wrap: ['## ', ''] },
+  { key: 'bold', text: 'B', title: '加粗', wrap: ['**', '**'], bold: true },
+  { key: 'italic', text: 'I', title: '斜体', wrap: ['*', '*'], italic: true },
+  { key: 'code', icon: 'code', title: '行内代码', wrap: ['`', '`'] },
+  { key: 'ul', icon: 'list', title: '无序列表', prefix: '- ' },
+  { key: 'ol', text: '1.', title: '有序列表', prefix: '1. ' },
+  { key: 'quote', icon: 'quote', title: '引用', prefix: '> ' },
+  { key: 'link', icon: 'link', title: '链接', wrap: ['[', '](https://)'] },
+  { key: 'codeblock', icon: 'box', title: '代码块', wrap: ['```\n', '\n```'] },
+  { key: 'table', icon: 'table', title: '表格', block: '| 列 A | 列 B |\n| --- | --- |\n| 内容 | 内容 |' },
 ];
 
 function applyTool(tool) {
@@ -103,22 +109,25 @@ watch(
 </script>
 
 <template>
-  <div class="rh-card overflow-hidden">
-    <!-- 工具条 -->
-    <div class="flex items-center justify-between gap-3 px-3 py-2 border-b border-ink-200 bg-ink-50/70 flex-wrap">
-      <div class="flex items-center gap-0.5 flex-wrap">
+  <div class="rh-card-flat overflow-hidden">
+    <!-- 工具条：白底 + 一条发丝线，不用灰色横带 -->
+    <div class="flex items-center justify-between gap-3 px-2.5 py-1.5 border-b border-ink-200/80 bg-white flex-wrap">
+      <div class="flex items-center gap-px flex-wrap">
         <button
           v-for="t in TOOLS"
           :key="t.key"
           type="button"
-          class="rh-btn-ghost rh-btn-sm !px-2 min-w-[28px] font-semibold"
+          class="rh-iconbtn !w-7 !h-7"
+          :class="{ 'font-bold': t.bold, italic: t.italic }"
           :title="t.title"
+          :aria-label="t.title"
           @click="applyTool(t)"
         >
-          {{ t.icon }}
+          <template v-if="t.icon"><KbIcon :name="t.icon" :size="15" /></template>
+          <span v-else class="text-[12px] leading-none">{{ t.text }}</span>
         </button>
       </div>
-      <div class="flex items-center gap-1 bg-ink-100 rounded-lg p-0.5">
+      <div class="flex items-center gap-px rounded border border-ink-200 bg-paper-50 p-px">
         <button
           v-for="m in [
             { k: 'write', label: '编辑' },
@@ -127,8 +136,8 @@ watch(
           ]"
           :key="m.k"
           type="button"
-          class="rh-btn-sm rounded-md transition-colors"
-          :class="mode === m.k ? 'bg-white text-ink-900 shadow-sm font-medium' : 'text-ink-500 hover:text-ink-800'"
+          class="h-6 px-2.5 rounded text-[12px] transition-colors"
+          :class="mode === m.k ? 'bg-white text-ink-900 font-medium shadow-[0_1px_2px_rgba(28,24,18,.08)]' : 'text-ink-500 hover:text-ink-900'"
           @click="mode = m.k"
         >
           {{ m.label }}
@@ -140,7 +149,7 @@ watch(
     <div class="grid" :class="mode === 'split' ? 'md:grid-cols-2' : 'grid-cols-1'">
       <div
         v-show="mode !== 'preview'"
-        class="relative border-ink-200 md:border-r"
+        class="relative border-ink-200/80 md:border-r"
         :style="{ minHeight }"
       >
         <textarea
@@ -155,11 +164,11 @@ watch(
       </div>
       <div
         v-show="mode !== 'write'"
-        class="overflow-y-auto px-5 py-4 bg-white"
+        class="overflow-y-auto px-5 py-4 bg-paper-50"
         :style="{ minHeight }"
       >
         <div v-if="modelValue" class="rh-prose" v-html="html" />
-        <p v-else class="text-sm text-ink-400 py-10 text-center">
+        <p v-else class="text-xs text-ink-400 py-12 text-center">
           左侧输入内容，这里实时预览渲染效果
         </p>
       </div>

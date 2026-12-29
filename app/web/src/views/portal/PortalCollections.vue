@@ -6,6 +6,7 @@
 import { ref, onMounted } from 'vue';
 import { portalApi } from '@/api';
 import { formatTime } from '@/composables/useFormat';
+import KbIcon from '@/components/kb/KbIcon.vue';
 
 const loading = ref(true);
 const error = ref('');
@@ -31,32 +32,40 @@ onMounted(load);
 </script>
 
 <template>
-  <div class="max-w-7xl mx-auto px-4 lg:px-6 py-8">
-    <div class="mb-6">
-      <h1 class="text-2xl font-bold text-ink-900">教程合集</h1>
-      <p class="text-sm text-ink-500 mt-1.5">
+  <div class="max-w-[1320px] mx-auto px-4 lg:px-8 py-10">
+    <header class="border-b border-ink-300/70 pb-4 mb-6">
+      <p class="rh-eyebrow">Tracks · 合集</p>
+      <h1 class="mt-1 text-[24px] font-semibold text-ink-900 tracking-tight">教程合集</h1>
+      <p class="text-[13px] text-ink-500 mt-1.5">
         共 {{ total }} 个合集 · 按目录顺序学习文档与视频
       </p>
-    </div>
+    </header>
 
     <div v-if="loading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       <div v-for="i in 6" :key="i" class="rh-card overflow-hidden animate-pulse">
-        <div class="h-28 bg-ink-100" />
+        <div class="h-24 bg-paper-200" />
         <div class="p-4 space-y-2">
-          <div class="h-4 w-3/4 bg-ink-100 rounded" />
-          <div class="h-3 w-1/2 bg-ink-100 rounded" />
+          <div class="h-4 w-3/4 bg-paper-200 rounded" />
+          <div class="h-3 w-1/2 bg-paper-200 rounded" />
         </div>
       </div>
     </div>
 
-    <div v-else-if="error" class="rh-card p-12 text-center">
-      <div class="text-3xl mb-3">⚠</div>
-      <p class="text-ink-500">{{ error }}</p>
+    <div v-else-if="error" class="rh-card p-14 text-center">
+      <div class="w-12 h-12 mx-auto rounded-lg bg-clay-50 text-clay-600 grid place-items-center mb-4">
+        <KbIcon name="alert" :size="22" :stroke="1.8" />
+      </div>
+      <p class="text-ink-700 font-medium mb-1">合集列表加载失败</p>
+      <p class="text-sm text-ink-500 mb-5">{{ error }}</p>
+      <button class="rh-btn-secondary" @click="load">重试加载</button>
     </div>
 
-    <div v-else-if="!list.length" class="rh-card p-12 text-center">
-      <div class="text-3xl mb-3">🗂️</div>
-      <p class="text-ink-500">暂无教程合集</p>
+    <div v-else-if="!list.length" class="rh-card p-14 text-center">
+      <div class="w-12 h-12 mx-auto rounded-lg bg-paper-200 text-ink-500 grid place-items-center mb-4">
+        <KbIcon name="book" :size="22" :stroke="1.8" />
+      </div>
+      <p class="text-ink-700 font-medium mb-1">暂无教程合集</p>
+      <p class="text-sm text-ink-500">发布方创建合集后，这里会自动出现</p>
     </div>
 
     <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -64,24 +73,43 @@ onMounted(load);
         v-for="c in list"
         :key="c.id"
         :to="{ name: 'portal-collection', params: { id: c.id } }"
-        class="rh-card rh-card-hover overflow-hidden group"
+        class="rh-card rh-card-hover overflow-hidden group flex flex-col"
       >
-        <div class="h-28 bg-gradient-to-br from-brand-500 to-brand-700 grid place-items-center relative overflow-hidden">
+        <!-- 封面：深墨绿底 + 大号书脊线条，无封面时也不空 -->
+        <div
+          class="h-24 relative overflow-hidden bg-gradient-to-br from-brand-800 via-brand-900 to-ink-950"
+        >
           <img
             v-if="c.cover"
             :src="c.cover"
             :alt="c.title"
-            class="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-[1.03] transition-transform duration-300"
+            class="absolute inset-0 w-full h-full object-cover opacity-85 group-hover:scale-[1.03] transition-transform duration-300"
           />
-          <span class="relative text-white text-3xl">🗂️</span>
+          <template v-else>
+            <!-- 书脊：三条竖线，象征「合集是由多份内容装订起来的」 -->
+            <div class="absolute inset-y-0 left-0 flex items-stretch opacity-25" aria-hidden="true">
+              <span class="w-[3px] bg-paper-50/70 ml-5" />
+              <span class="w-px bg-paper-50/40 ml-1.5" />
+              <span class="w-px bg-paper-50/40 ml-1" />
+            </div>
+            <span class="absolute right-4 bottom-3 text-2xs tracking-label uppercase text-brand-300/70">
+              Collection
+            </span>
+          </template>
         </div>
-        <div class="p-4">
-          <h3 class="font-medium text-ink-900 group-hover:text-brand-700 transition-colors rh-line-clamp-2">
+
+        <div class="p-4 flex flex-col flex-1">
+          <h3
+            class="font-semibold text-[14.5px] leading-snug text-ink-900 group-hover:text-brand-700
+                   transition-colors rh-line-clamp-2 min-h-[42px]"
+          >
             {{ c.title }}
           </h3>
-          <p class="text-sm text-ink-500 mt-1 rh-line-clamp-2">{{ c.summary || '暂无简介' }}</p>
-          <p class="text-xs text-ink-400 mt-2">
-            {{ c.item_count }} 项内容 · 更新于 {{ formatTime(c.updated_at) }}
+          <p class="mt-1.5 text-[13px] leading-relaxed text-ink-500 rh-line-clamp-2 flex-1">
+            {{ c.summary || '暂无简介' }}
+          </p>
+          <p class="mt-3 pt-2.5 border-t border-ink-100 text-2xs text-ink-400">
+            <span class="rh-figure">{{ c.item_count }}</span> 项内容 · 更新于 {{ formatTime(c.updated_at) }}
           </p>
         </div>
       </RouterLink>

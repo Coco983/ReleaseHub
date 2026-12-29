@@ -10,6 +10,7 @@ import { formatNumber, formatTime } from '@/composables/useFormat';
 import RhModal from '@/components/RhModal.vue';
 import RhStatusTag from '@/components/RhStatusTag.vue';
 import RhPagination from '@/components/RhPagination.vue';
+import KbIcon from '@/components/kb/KbIcon.vue';
 import { useAuthStore } from '@/stores/auth';
 
 const router = useRouter();
@@ -155,86 +156,96 @@ onMounted(() => {
 <template>
   <div class="space-y-4">
     <!-- 页头 -->
-    <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="rh-page-head">
       <div>
-        <h2 class="text-lg font-semibold text-ink-900">文档管理</h2>
-        <p class="text-sm text-ink-500 mt-0.5">共 {{ formatNumber(total) }} 篇文档，支持 Markdown 编写与版本管理</p>
+        <h2 class="rh-page-title">文档管理</h2>
+        <p class="rh-page-sub">
+          共 <b>{{ formatNumber(total) }}</b> 篇 · 支持 Markdown 编写与版本管理
+        </p>
       </div>
-      <button class="rh-btn-primary" @click="createNew">新建文档</button>
+      <div class="rh-page-actions">
+        <button class="rh-btn-secondary" :disabled="loading" @click="load">
+          <KbIcon name="refresh" :size="14" />刷新
+        </button>
+        <button class="rh-btn-primary" @click="createNew">
+          <KbIcon name="plus" :size="15" />新建文档
+        </button>
+      </div>
     </div>
 
     <!-- 筛选 -->
-    <div class="rh-card p-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-        <div>
-          <label class="rh-label">所属产品</label>
-          <select v-model="query.product_id" class="rh-select" @change="applyFilters">
-            <option value="">全部产品</option>
-            <option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }}</option>
-          </select>
-        </div>
-        <div>
-          <label class="rh-label">分类</label>
-          <select v-model="query.category_id" class="rh-select" @change="applyFilters">
-            <option value="">全部分类</option>
-            <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
-          </select>
-        </div>
-        <div>
-          <label class="rh-label">状态</label>
-          <select v-model="query.status" class="rh-select" @change="applyFilters">
-            <option value="">全部状态</option>
-            <option v-for="s in STATUS_OPTIONS" :key="s.key" :value="s.key">{{ s.label }}</option>
-          </select>
-        </div>
-        <div>
-          <label class="rh-label">关键词</label>
-          <div class="flex gap-2">
-            <input
-              v-model.trim="query.keyword"
-              type="search"
-              class="rh-input"
-              placeholder="搜索标题或摘要"
-              @keyup.enter="applyFilters"
-            />
-            <button class="rh-btn-secondary shrink-0" @click="applyFilters">搜索</button>
-          </div>
+    <div class="rh-filterbar">
+      <div class="rh-field">
+        <label class="rh-label">所属产品</label>
+        <select v-model="query.product_id" class="rh-select" @change="applyFilters">
+          <option value="">全部产品</option>
+          <option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }}</option>
+        </select>
+      </div>
+      <div class="rh-field">
+        <label class="rh-label">分类</label>
+        <select v-model="query.category_id" class="rh-select" @change="applyFilters">
+          <option value="">全部分类</option>
+          <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
+        </select>
+      </div>
+      <div class="rh-field">
+        <label class="rh-label">状态</label>
+        <select v-model="query.status" class="rh-select" @change="applyFilters">
+          <option value="">全部状态</option>
+          <option v-for="s in STATUS_OPTIONS" :key="s.key" :value="s.key">{{ s.label }}</option>
+        </select>
+      </div>
+      <div class="rh-field is-wide">
+        <label class="rh-label">关键词</label>
+        <div class="flex gap-2">
+          <input
+            v-model.trim="query.keyword"
+            type="search"
+            class="rh-input"
+            placeholder="搜索标题或摘要"
+            @keyup.enter="applyFilters"
+          />
+          <button class="rh-btn-secondary shrink-0" @click="applyFilters">
+            <KbIcon name="search" :size="14" />搜索
+          </button>
         </div>
       </div>
-      <div v-if="hasFilter" class="mt-3 flex items-center gap-2">
-        <span class="text-xs text-ink-500">已应用筛选</span>
-        <button class="rh-btn-ghost rh-btn-sm" @click="resetFilters">清除筛选条件</button>
-      </div>
+      <button v-if="hasFilter" class="rh-btn-ghost rh-btn-sm mb-0.5 shrink-0" @click="resetFilters">
+        清除筛选
+      </button>
     </div>
 
     <!-- 列表 -->
-    <div class="rh-card overflow-hidden">
+    <div class="rh-card-flat overflow-hidden">
       <!-- 加载态 -->
       <div v-if="loading" class="p-5 space-y-3">
-        <div v-for="i in 5" :key="i" class="h-10 rounded bg-ink-50 animate-pulse" />
+        <div v-for="i in 5" :key="i" class="h-10 rounded bg-paper-200 animate-pulse" />
       </div>
 
       <!-- 错误态 -->
-      <div v-else-if="error" class="p-12 text-center">
-        <p class="text-sm text-red-600">{{ error }}</p>
+      <div v-else-if="error" class="rh-empty">
+        <div class="rh-empty-mark"><KbIcon name="alert" :size="20" /></div>
+        <p class="rh-empty-title">列表加载失败</p>
+        <p class="rh-empty-desc">{{ error }}</p>
         <button class="rh-btn-secondary rh-btn-sm mt-4" @click="load">重新加载</button>
       </div>
 
       <!-- 空态 -->
-      <div v-else-if="!list.length" class="p-14 text-center">
-        <div class="w-12 h-12 mx-auto rounded-xl bg-ink-100 grid place-items-center text-ink-400 text-lg">▤</div>
-        <p class="mt-3 text-sm font-medium text-ink-700">
-          {{ hasFilter ? '没有匹配的文档' : '还没有文档' }}
-        </p>
-        <p class="mt-1 text-xs text-ink-400">
+      <div v-else-if="!list.length" class="rh-empty">
+        <div class="rh-empty-mark"><KbIcon name="doc" :size="20" /></div>
+        <p class="rh-empty-title">{{ hasFilter ? '没有匹配的文档' : '还没有文档' }}</p>
+        <p class="rh-empty-desc">
           {{ hasFilter ? '试试调整筛选条件' : '创建第一篇文档，向用户发布操作指引' }}
         </p>
-        <button v-if="!hasFilter" class="rh-btn-primary rh-btn-sm mt-4" @click="createNew">新建文档</button>
+        <button v-if="!hasFilter" class="rh-btn-primary rh-btn-sm mt-4" @click="createNew">
+          <KbIcon name="plus" :size="14" />新建文档
+        </button>
       </div>
 
       <!-- 表格 -->
       <div v-else class="rh-scroll-x">
-        <table class="rh-table min-w-[880px]">
+        <table class="rh-table min-w-[900px]">
           <thead>
             <tr>
               <th>标题</th>
@@ -249,8 +260,11 @@ onMounted(() => {
           </thead>
           <tbody>
             <tr v-for="row in list" :key="row.id">
-              <td class="max-w-[280px]">
-                <p class="font-medium text-ink-900 truncate">{{ row.title }}</p>
+              <td class="max-w-[300px]">
+                <button
+                  class="block max-w-full text-left font-medium text-ink-900 truncate hover:text-brand-700"
+                  @click="goEdit(row)"
+                >{{ row.title }}</button>
                 <p v-if="row.summary" class="text-xs text-ink-400 truncate mt-0.5">{{ row.summary }}</p>
               </td>
               <td class="whitespace-nowrap">
@@ -262,27 +276,34 @@ onMounted(() => {
               <td class="text-right tabular-nums text-ink-600">{{ formatNumber(row.view_count) }}</td>
               <td class="whitespace-nowrap text-ink-500 text-xs">{{ formatTime(row.updated_at) }}</td>
               <td class="text-right whitespace-nowrap">
-                <button class="rh-btn-ghost rh-btn-sm" @click="goEdit(row)">编辑</button>
-                <button
-                  class="rh-btn-ghost rh-btn-sm"
-                  :disabled="busy"
-                  @click="togglePublish(row)"
-                >
-                  {{ row.status === 'published' ? '撤回' : '发布' }}
-                </button>
-                <button
-                  class="rh-btn-ghost rh-btn-sm"
-                  :class="row.visibility === 'hidden' ? 'text-amber-600' : ''"
-                  :disabled="busy"
-                  @click="toggleHide(row)"
-                >
-                  {{ row.visibility === 'hidden' ? '显示' : '隐藏' }}
-                </button>
-                <button
-                  v-if="auth.isAdmin"
-                  class="rh-btn-ghost rh-btn-sm text-red-600 hover:bg-red-50"
-                  @click="removing = row"
-                >删除</button>
+                <div class="inline-flex items-center gap-0.5">
+                  <button
+                    class="rh-btn-ghost rh-btn-sm !px-2"
+                    :class="row.status === 'published' ? 'text-ink-500' : 'text-brand-700'"
+                    :disabled="busy"
+                    @click="togglePublish(row)"
+                  >{{ row.status === 'published' ? '撤回' : '发布' }}</button>
+                  <button class="rh-iconbtn" title="编辑" @click="goEdit(row)">
+                    <KbIcon name="edit" :size="15" />
+                  </button>
+                  <button
+                    class="rh-iconbtn"
+                    :class="row.visibility === 'hidden' ? 'is-on' : ''"
+                    :title="row.visibility === 'hidden' ? '当前已隐藏，点击恢复显示' : '隐藏，前端不再展示'"
+                    :disabled="busy"
+                    @click="toggleHide(row)"
+                  >
+                    <KbIcon name="eye" :size="15" :stroke="row.visibility === 'hidden' ? 2 : 1.6" />
+                  </button>
+                  <button
+                    v-if="auth.isAdmin"
+                    class="rh-iconbtn is-danger"
+                    title="删除"
+                    @click="removing = row"
+                  >
+                    <KbIcon name="trash" :size="15" />
+                  </button>
+                </div>
               </td>
             </tr>
           </tbody>

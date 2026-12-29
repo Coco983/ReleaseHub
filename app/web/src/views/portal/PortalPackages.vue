@@ -6,6 +6,7 @@ import { ref, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { portalApi, packageApi } from '@/api';
 import { toastSuccess, toastError } from '@/composables/useToast';
+import KbIcon from '@/components/kb/KbIcon.vue';
 
 const route = useRoute();
 
@@ -73,18 +74,21 @@ watch([productId, platform], load);
 </script>
 
 <template>
-  <div class="max-w-7xl mx-auto px-4 lg:px-6 py-8">
-    <div class="mb-6">
-      <h1 class="text-2xl font-bold text-ink-900">安装文件</h1>
-      <p class="text-sm text-ink-500 mt-1.5">共 {{ list.length }} 个版本 · 下载无需登录或填写信息，下载前可核对校验码</p>
-    </div>
+  <div class="max-w-[1320px] mx-auto px-4 lg:px-8 py-10">
+    <header class="border-b border-ink-300/70 pb-4 mb-6">
+      <p class="rh-eyebrow">Releases · 安装文件</p>
+      <h1 class="mt-1 text-[24px] font-semibold text-ink-900 tracking-tight">安装文件</h1>
+      <p class="text-[13px] text-ink-500 mt-1.5">
+        共 {{ list.length }} 个版本 · 下载无需登录或填写信息，下载前可核对校验码
+      </p>
+    </header>
 
     <!-- 筛选 -->
-    <div class="rh-card p-4 mb-6 flex flex-col lg:flex-row gap-3">
-      <div class="flex flex-wrap gap-2">
+    <div class="flex flex-col lg:flex-row gap-3 mb-6">
+      <div class="flex flex-wrap gap-1.5">
         <button
-          class="rh-btn-sm rounded-lg border px-3 py-1.5 transition-colors"
-          :class="!productId ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-ink-600 border-ink-300 hover:bg-ink-50'"
+          class="rounded-md border px-2.5 py-1.5 text-xs transition-colors"
+          :class="!productId ? 'bg-brand-600 text-white border-brand-600 shadow-[0_1px_2px_rgba(14,46,38,.2)]' : 'bg-white text-ink-600 border-ink-300 hover:border-ink-400 hover:bg-paper-50'"
           @click="productId = ''"
         >
           全部产品
@@ -92,8 +96,8 @@ watch([productId, platform], load);
         <button
           v-for="p in products"
           :key="p.id"
-          class="rh-btn-sm rounded-lg border px-3 py-1.5 transition-colors"
-          :class="String(productId) === String(p.id) ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-ink-600 border-ink-300 hover:bg-ink-50'"
+          class="rounded-md border px-2.5 py-1.5 text-xs transition-colors"
+          :class="String(productId) === String(p.id) ? 'bg-brand-600 text-white border-brand-600 shadow-[0_1px_2px_rgba(14,46,38,.2)]' : 'bg-white text-ink-600 border-ink-300 hover:border-ink-400 hover:bg-paper-50'"
           @click="productId = p.id"
         >
           {{ p.icon }} {{ p.name }}
@@ -109,39 +113,46 @@ watch([productId, platform], load);
     <!-- 加载中 -->
     <div v-if="loading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       <div v-for="i in 6" :key="i" class="rh-card p-5 animate-pulse space-y-3 min-w-0">
-        <div class="h-4 w-2/3 bg-ink-100 rounded" />
-        <div class="h-3 w-1/2 bg-ink-100 rounded" />
-        <div class="h-9 w-full bg-ink-100 rounded" />
+        <div class="h-4 w-2/3 bg-paper-200 rounded" />
+        <div class="h-3 w-1/2 bg-paper-200 rounded" />
+        <div class="h-9 w-full bg-paper-200 rounded" />
       </div>
     </div>
 
     <!-- 空态 -->
-    <div v-else-if="!list.length" class="rh-card p-12 text-center">
-      <div class="text-3xl mb-3">⬓</div>
-      <p class="text-ink-500 mb-4">当前筛选条件下暂无可下载的安装包</p>
+    <div v-else-if="!list.length" class="rh-card p-14 text-center">
+      <div class="w-12 h-12 mx-auto rounded-lg bg-paper-200 text-ink-500 grid place-items-center mb-4">
+        <KbIcon name="box" :size="22" :stroke="1.8" />
+      </div>
+      <p class="text-ink-700 font-medium mb-1">当前筛选条件下暂无可下载的安装包</p>
+      <p class="text-sm text-ink-500 mb-5">换个产品或平台筛选试试</p>
       <button class="rh-btn-secondary" @click="productId = ''; platform = ''">清除筛选</button>
     </div>
 
     <!-- 卡片列表 -->
     <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       <div v-for="p in list" :key="p.id" class="rh-card rh-card-hover p-5 flex flex-col min-w-0">
-        <div class="flex items-start justify-between gap-3 mb-3">
+        <div class="flex items-start justify-between gap-3 mb-2.5">
           <div class="min-w-0">
-            <h3 class="font-semibold text-ink-900 rh-line-clamp-2">{{ p.name }}</h3>
-            <p class="text-xs text-ink-400 mt-1">{{ p.product_icon }} {{ p.product_name }}</p>
+            <h3 class="font-semibold text-[14.5px] leading-snug text-ink-900 rh-line-clamp-2">{{ p.name }}</h3>
+            <p class="text-2xs text-ink-400 mt-1 truncate">{{ p.product_icon }} {{ p.product_name }}</p>
           </div>
-          <span class="rh-tag bg-brand-50 text-brand-700 ring-brand-200 shrink-0">v{{ p.version }}</span>
+          <span class="rh-tag bg-brand-50 text-brand-700 ring-brand-200 shrink-0 rh-figure">v{{ p.version }}</span>
         </div>
 
-        <p v-if="p.description" class="text-sm text-ink-500 mb-3 rh-line-clamp-2">{{ p.description }}</p>
+        <p v-if="p.description" class="text-[13px] leading-relaxed text-ink-500 mb-3 rh-line-clamp-2">
+          {{ p.description }}
+        </p>
 
         <div class="flex flex-wrap gap-1.5 mb-3">
-          <span class="rh-tag bg-ink-100 text-ink-600 ring-ink-200">
+          <span class="rh-tag bg-paper-200 text-ink-600 ring-ink-200">
             {{ PLATFORM_LABELS[p.platform] || p.platform }}
           </span>
           <span
             class="rh-tag"
-            :class="p.channel === 'stable' ? 'bg-emerald-50 text-emerald-700 ring-emerald-300' : 'bg-amber-50 text-amber-700 ring-amber-300'"
+            :class="p.channel === 'stable'
+              ? 'bg-brand-50 text-brand-700 ring-brand-300'
+              : 'bg-clay-50 text-clay-700 ring-clay-300'"
           >
             {{ CHANNEL_LABELS[p.channel] || p.channel }}
           </span>
@@ -150,19 +161,25 @@ watch([productId, platform], load);
         <!-- 校验码 -->
         <div v-if="p.sha256" class="mb-3 space-y-1">
           <div class="flex items-center gap-2">
-            <span class="text-[11px] text-ink-400 shrink-0 w-10">SHA256</span>
-            <code class="text-[11px] text-ink-500 truncate flex-1 bg-ink-50 px-2 py-1 rounded">{{ p.sha256 }}</code>
-            <button class="text-ink-400 hover:text-brand-600 shrink-0" title="复制" @click="copy(p.sha256)">⧉</button>
+            <span class="text-[10px] text-ink-400 shrink-0 w-11 tracking-label uppercase">SHA256</span>
+            <code class="text-[11px] text-ink-500 truncate flex-1 bg-paper-200/70 px-2 py-1 rounded font-mono">{{ p.sha256 }}</code>
+            <button class="text-ink-400 hover:text-brand-600 shrink-0" title="复制" @click="copy(p.sha256)">
+              <KbIcon name="copy" :size="12" />
+            </button>
           </div>
           <div v-if="p.md5" class="flex items-center gap-2">
-            <span class="text-[11px] text-ink-400 shrink-0 w-10">MD5</span>
-            <code class="text-[11px] text-ink-500 truncate flex-1 bg-ink-50 px-2 py-1 rounded">{{ p.md5 }}</code>
-            <button class="text-ink-400 hover:text-brand-600 shrink-0" title="复制" @click="copy(p.md5)">⧉</button>
+            <span class="text-[10px] text-ink-400 shrink-0 w-11 tracking-label uppercase">MD5</span>
+            <code class="text-[11px] text-ink-500 truncate flex-1 bg-paper-200/70 px-2 py-1 rounded font-mono">{{ p.md5 }}</code>
+            <button class="text-ink-400 hover:text-brand-600 shrink-0" title="复制" @click="copy(p.md5)">
+              <KbIcon name="copy" :size="12" />
+            </button>
           </div>
         </div>
 
         <div class="mt-auto pt-3 border-t border-ink-100 flex items-center justify-between gap-3">
-          <span class="text-xs text-ink-400">{{ p.file_size_text }} · 下载 {{ p.download_count }} 次</span>
+          <span class="text-2xs text-ink-400">
+            {{ p.file_size_text }} · 下载 <span class="rh-figure">{{ p.download_count }}</span> 次
+          </span>
           <button
             class="rh-btn-primary rh-btn-sm"
             :disabled="downloading === p.id"
@@ -173,6 +190,5 @@ watch([productId, platform], load);
         </div>
       </div>
     </div>
-
   </div>
 </template>

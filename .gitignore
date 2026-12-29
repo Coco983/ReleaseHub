@@ -54,3 +54,4 @@ npm-debug.log*
 *.tmp
 *.orig
 *.swp
+.tmp-shots/

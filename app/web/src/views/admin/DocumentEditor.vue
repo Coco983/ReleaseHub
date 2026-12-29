@@ -9,6 +9,7 @@ import { documentApi, productApi } from '@/api';
 import { toastSuccess, toastError, toastInfo } from '@/composables/useToast';
 import { formatTime, formatClock } from '@/composables/useFormat';
 import RhMarkdownEditor from '@/components/RhMarkdownEditor.vue';
+import KbIcon from '@/components/kb/KbIcon.vue';
 import RhModal from '@/components/RhModal.vue';
 import RhStatusTag from '@/components/RhStatusTag.vue';
 
@@ -435,43 +436,65 @@ onBeforeUnmount(() => {
 <template>
   <div class="space-y-4">
     <!-- 页头 -->
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <button class="rh-btn-ghost rh-btn-sm" @click="router.push('/admin/documents')">← 返回列表</button>
-        <div class="min-w-0">
-          <h2 class="text-lg font-semibold text-ink-900 truncate">
-            {{ isNew ? '新建文档' : form.title || '编辑文档' }}
-          </h2>
-          <p class="text-xs text-ink-500 mt-0.5 flex items-center gap-2 flex-wrap">
-            <RhStatusTag v-if="!isNew" kind="doc" :status="meta.status" />
-            <span v-if="!isNew">当前 v{{ meta.current_version }}</span>
-            <span class="inline-flex items-center gap-1">
-              <template v-if="saveState === 'saving'">保存中…</template>
-              <template v-else-if="saveState === 'saved'">已保存 {{ savedAt }}</template>
-              <template v-else-if="saveState === 'error'">保存失败</template>
-              <template v-else-if="saveState === 'dirty'">有未保存的更改</template>
-              <template v-else>草稿未保存</template>
-            </span>
-          </p>
-        </div>
+    <div class="rh-page-head">
+      <div class="min-w-0">
+        <RouterLink
+          to="/admin/documents"
+          class="group inline-flex items-center gap-0.5 text-2xs text-ink-400 hover:text-brand-700 mb-1.5"
+        >
+          <KbIcon name="chevron" :size="10" class="rotate-180 transition-transform group-hover:-translate-x-0.5" />
+          文档管理
+        </RouterLink>
+        <h2 class="rh-page-title truncate">
+          {{ isNew ? '新建文档' : form.title || '编辑文档' }}
+        </h2>
+        <p class="rh-page-sub flex items-center gap-2 flex-wrap">
+          <RhStatusTag v-if="!isNew" kind="doc" :status="meta.status" />
+          <span v-if="!isNew" class="tabular-nums">当前 v{{ meta.current_version }}</span>
+          <span v-if="!isNew" class="text-ink-200">·</span>
+          <span class="inline-flex items-center gap-1.5">
+            <span
+              class="w-1.5 h-1.5 rounded-full"
+              :class="{
+                'bg-clay-500': saveState === 'error' || saveState === 'dirty',
+                'bg-brand-600': saveState === 'saved',
+                'bg-ink-300': saveState === 'saving' || saveState === 'idle',
+              }"
+            />
+            <template v-if="saveState === 'saving'">保存中…</template>
+            <template v-else-if="saveState === 'saved'">已保存 {{ savedAt }}</template>
+            <template v-else-if="saveState === 'error'">保存失败</template>
+            <template v-else-if="saveState === 'dirty'">有未保存的更改</template>
+            <template v-else>草稿未保存</template>
+          </span>
+        </p>
       </div>
-      <div class="flex items-center gap-2 flex-wrap">
-        <button class="rh-btn-secondary rh-btn-sm" @click="pickFile" :disabled="importing">
+      <div class="rh-page-actions">
+        <button class="rh-btn-ghost rh-btn-sm" @click="pickFile" :disabled="importing">
+          <KbIcon name="upload" :size="14" />
           {{ importing ? '导入中…' : '导入 Word/PDF' }}
-          <span class="text-[11px] opacity-70">（含旧版 .doc）</span>
         </button>
-        <button class="rh-btn-secondary rh-btn-sm" @click="printPreview">打印预览</button>
-        <button class="rh-btn-secondary rh-btn-sm" @click="exportHtml">导出 HTML</button>
-        <button class="rh-btn-secondary" :disabled="saving" @click="saveDraft({ full: true })">保存（生成新版本）</button>
+        <button class="rh-btn-ghost rh-btn-sm" @click="printPreview">
+          <KbIcon name="print" :size="14" />打印预览
+        </button>
+        <button class="rh-btn-ghost rh-btn-sm" @click="exportHtml">
+          <KbIcon name="external" :size="14" />导出 HTML
+        </button>
+        <span class="w-px h-5 bg-ink-200 mx-0.5" />
+        <button class="rh-btn-secondary" :disabled="saving" @click="saveDraft({ full: true })">
+          <KbIcon name="layers" :size="14" />保存并新建版本
+        </button>
         <button
           v-if="meta.status !== 'published'"
           class="rh-btn-primary"
           :disabled="publishing"
           @click="publish"
         >
-          发布
+          <KbIcon name="check" :size="15" />发布
         </button>
-        <button v-else class="rh-btn-secondary" :disabled="publishing" @click="unpublish">撤回</button>
+        <button v-else class="rh-btn-secondary" :disabled="publishing" @click="unpublish">
+          撤回
+        </button>
       </div>
     </div>
 
@@ -484,27 +507,29 @@ onBeforeUnmount(() => {
     />
 
     <!-- 错误态 -->
-    <div v-if="error" class="rh-card p-10 text-center">
-      <p class="text-sm text-red-600">{{ error }}</p>
+    <div v-if="error" class="rh-card-flat rh-empty">
+      <div class="rh-empty-mark"><KbIcon name="alert" :size="20" /></div>
+      <p class="rh-empty-title">文档加载失败</p>
+      <p class="rh-empty-desc">{{ error }}</p>
       <button class="rh-btn-secondary rh-btn-sm mt-4" @click="load">重新加载</button>
     </div>
 
     <!-- 加载态 -->
     <div v-else-if="loading" class="space-y-4">
-      <div class="rh-card p-5 space-y-3">
-        <div class="h-4 w-1/3 rounded bg-ink-100 animate-pulse" />
-        <div class="h-9 w-full rounded bg-ink-100 animate-pulse" />
-        <div class="h-9 w-2/3 rounded bg-ink-100 animate-pulse" />
+      <div class="rh-card-flat p-5 space-y-3">
+        <div class="h-4 w-1/3 rounded bg-paper-200 animate-pulse" />
+        <div class="h-9 w-full rounded bg-paper-200 animate-pulse" />
+        <div class="h-9 w-2/3 rounded bg-paper-200 animate-pulse" />
       </div>
-      <div class="rh-card h-96 animate-pulse bg-ink-50" />
+      <div class="rh-card-flat h-96 animate-pulse bg-paper-200" />
     </div>
 
     <div v-else class="grid grid-cols-1 xl:grid-cols-4 gap-4">
       <!-- 主编辑区 -->
       <div class="xl:col-span-3 space-y-4">
-        <div class="rh-card p-5 space-y-4">
+        <div class="rh-card-flat p-5 space-y-4">
           <div>
-            <label class="rh-label">文档标题 <span class="text-red-500">*</span></label>
+            <label class="rh-label">文档标题 <span class="text-clay-600">*</span></label>
             <input v-model="form.title" type="text" class="rh-input text-base font-medium" placeholder="请输入文档标题" />
             <p v-if="!canSave" class="rh-field-error">标题为必填项</p>
           </div>
@@ -543,50 +568,48 @@ onBeforeUnmount(() => {
         </div>
 
         <div>
-          <p class="rh-label mb-1.5">正文内容（Markdown）</p>
+          <div class="flex items-baseline justify-between mb-1.5">
+            <p class="rh-label !mb-0">正文内容</p>
+            <p class="text-2xs text-ink-400">Markdown · 停止输入 2 秒后自动存草稿，不生成新版本</p>
+          </div>
           <RhMarkdownEditor v-model="form.content_md" min-height="460px" />
-          <p class="mt-2 text-xs text-ink-400">停止输入 2 秒后自动保存草稿，不会生成新版本。</p>
         </div>
       </div>
 
       <!-- 版本历史侧栏 -->
       <aside class="xl:col-span-1">
-        <div class="rh-card">
-          <header class="px-4 py-3 border-b border-ink-200 flex items-center justify-between">
-            <h3 class="text-sm font-semibold text-ink-900">版本历史</h3>
-            <button
-              class="rh-btn-ghost rh-btn-sm"
-              :disabled="versionsLoading"
-              @click="loadVersions"
-            >
-              刷新
+        <div class="rh-card-flat overflow-hidden">
+          <header class="px-4 py-3 border-b border-ink-200/70 flex items-center justify-between">
+            <h3 class="text-[13px] font-semibold text-ink-900 flex items-center gap-1.5">
+              <span class="text-ink-400"><KbIcon name="clock" :size="13" /></span>
+              版本历史
+            </h3>
+            <button class="rh-iconbtn" :disabled="versionsLoading" title="刷新" @click="loadVersions">
+              <KbIcon name="refresh" :size="14" />
             </button>
           </header>
           <div v-if="versionsLoading" class="p-4 space-y-2">
-            <div v-for="i in 3" :key="i" class="h-12 rounded bg-ink-50 animate-pulse" />
+            <div v-for="i in 3" :key="i" class="h-12 rounded bg-paper-200 animate-pulse" />
           </div>
-          <ul v-else class="divide-y divide-ink-100 max-h-[560px] overflow-y-auto">
+          <ul v-else class="divide-y divide-ink-200/60 max-h-[560px] overflow-y-auto">
             <li v-for="v in versions" :key="v.id" class="px-4 py-3">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-sm font-medium text-ink-900">v{{ v.version }}</span>
-                <span class="text-[11px] text-ink-400">{{ formatTime(v.created_at) }}</span>
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="rh-figure text-[15px] text-ink-900">v{{ v.version }}</span>
+                <span class="text-2xs text-ink-400 tabular-nums">{{ formatTime(v.created_at) }}</span>
               </div>
-              <p class="mt-0.5 text-xs text-ink-600 truncate">{{ v.title }}</p>
-              <p v-if="v.change_note" class="mt-0.5 text-[11px] text-ink-400 truncate">{{ v.change_note }}</p>
-              <p v-if="v.author_name" class="mt-0.5 text-[11px] text-ink-400">by {{ v.author_name }}</p>
-              <div class="flex items-center gap-2 mt-1.5">
+              <p class="mt-1 text-xs text-ink-600 truncate">{{ v.title }}</p>
+              <p v-if="v.change_note" class="mt-0.5 text-2xs text-ink-400 truncate">{{ v.change_note }}</p>
+              <p v-if="v.author_name" class="mt-0.5 text-2xs text-ink-400">by {{ v.author_name }}</p>
+              <div class="flex items-center gap-3 mt-1.5">
+                <button class="text-2xs text-ink-500 hover:text-brand-700" @click="viewVersion(v)">查看</button>
                 <button
-                  class="rh-btn-ghost rh-btn-sm !px-2"
-                  @click="viewVersion(v)"
-                >查看</button>
-                  <button
-                    v-if="v.version !== meta.current_version"
-                    class="rh-btn-ghost rh-btn-sm !px-2 text-brand-600"
-                    @click="rollbackTarget = v"
-                  >回滚到此版本</button>
-                </div>
+                  v-if="v.version !== meta.current_version"
+                  class="text-2xs text-brand-700 hover:underline underline-offset-2"
+                  @click="rollbackTarget = v"
+                >回滚到此版本</button>
+              </div>
             </li>
-            <li v-if="!versions.length" class="px-4 py-10 text-center text-sm text-ink-400">
+            <li v-if="!versions.length" class="px-4 py-10 text-center text-xs text-ink-400">
               {{ isNew ? '保存后生成首个版本' : '暂无版本记录' }}
             </li>
           </ul>
@@ -610,7 +633,7 @@ onBeforeUnmount(() => {
         </div>
         <!-- 版本内容已由服务端 DOMPurify 净化，直接渲染 -->
         <div
-          class="rh-prose max-h-[60vh] overflow-y-auto border border-ink-200 rounded p-4"
+          class="rh-prose max-h-[60vh] overflow-y-auto border border-ink-200 rounded-md p-4 bg-paper-50"
           v-html="viewingVersion?.content_html || '<p class=\'text-ink-400\'>（该版本无正文）</p>'"
         />
       </template>

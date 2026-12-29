@@ -614,7 +614,7 @@ onBeforeUnmount(() => {
                 :to="{ name: 'portal-doc', params: { id: pager.next.id } }"
                 class="is-next"
               >
-                <span class="kb-pager-label">下一篇 →</span>
+                <span class="kb-pager-label">下一篇</span>
                 <span class="kb-pager-title">{{ pager.next.title }}</span>
               </RouterLink>
             </nav>

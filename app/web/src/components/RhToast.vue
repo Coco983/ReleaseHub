@@ -3,15 +3,18 @@
  * 轻量 toast 提示（全局单例）
  * 数据源统一来自 @/composables/useToast（模块级 reactive 数组），
  * 便于任意组件直接调用 toastSuccess / toastError。
+ *
+ * 视觉：白面 + 1px 发丝线 + 左侧一枚彩色状态图标，
+ * 不用整块彩色底（彩色大块在暖纸页面上会显得吵）。
  */
 import { toastItems } from '@/composables/useToast';
+import KbIcon from '@/components/kb/KbIcon.vue';
 
-const styles = {
-  success: 'border-emerald-300 bg-emerald-50 text-emerald-800',
-  error: 'border-red-300 bg-red-50 text-red-800',
-  info: 'border-ink-300 bg-white text-ink-800',
+const TONE = {
+  success: { border: 'border-ink-200', icon: 'text-brand-600', name: 'check' },
+  error: { border: 'border-clay-200', icon: 'text-clay-600', name: 'alert' },
+  info: { border: 'border-ink-200', icon: 'text-ink-500', name: 'alert' },
 };
-const icons = { success: '✓', error: '✕', info: 'ℹ' };
 </script>
 
 <template>
@@ -26,10 +29,12 @@ const icons = { success: '✓', error: '✕', info: 'ℹ' };
         <div
           v-for="t in toastItems"
           :key="t.id"
-          class="flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm shadow-lift pointer-events-auto"
-          :class="styles[t.type] || styles.info"
+          class="flex items-start gap-2.5 rounded-md border bg-white px-3.5 py-2.5 text-sm text-ink-800 shadow-lift pointer-events-auto"
+          :class="(TONE[t.type] || TONE.info).border"
         >
-          <span class="font-bold leading-none mt-0.5">{{ icons[t.type] || icons.info }}</span>
+          <span class="mt-0.5 shrink-0" :class="(TONE[t.type] || TONE.info).icon">
+            <KbIcon :name="(TONE[t.type] || TONE.info).name" :size="15" :stroke="1.9" />
+          </span>
           <span class="flex-1 leading-relaxed">{{ t.message }}</span>
         </div>
       </TransitionGroup>

@@ -4,8 +4,8 @@
 
 @layer base {
   :root {
-    --rh-header-h: 60px;
-    --rh-sidebar-w: 236px;
+    --rh-header-h: 64px;
+    --rh-sidebar-w: 244px;
   }
 
   html {
@@ -14,8 +14,15 @@
   }
 
   body {
-    @apply bg-ink-50 text-ink-900 font-sans antialiased;
+    @apply bg-paper-100 text-ink-800 font-sans antialiased;
     text-rendering: optimizeLegibility;
+    /* 中文正文行高略放宽：暖底 + 湿墨，行距太紧会糊成一团 */
+    line-height: 1.65;
+  }
+
+  /* 选中态跟随品牌色，避免系统默认蓝破坏整体色温 */
+  ::selection {
+    @apply bg-brand-200 text-brand-900;
   }
 
   * {
@@ -33,53 +40,97 @@
   *::-webkit-scrollbar-track {
     background: transparent;
   }
+
+  /* 统一焦点环：键盘用户能看清自己停在哪，鼠标用户不受干扰 */
+  :focus-visible {
+    outline: 2px solid theme('colors.brand.600');
+    outline-offset: 2px;
+  }
 }
 
 @layer components {
-  /* ---------------- 卡片 ---------------- */
+  /* ==================================================================
+     卡片
+     ------------------------------------------------------------------
+     设计取向：不用「白卡浮在灰底上」那一套（看多了像后台模板）。
+     这里是「纸张贴纸」：白面 + 1px 发丝线 + 一层几乎看不见的厚度。
+     层级靠边框与留白区分，不靠加深阴影 —— 阴影一重，界面立刻廉价。
+     ================================================================== */
   .rh-card {
-    @apply bg-white rounded-xl border border-ink-200/70 shadow-card;
+    @apply bg-white rounded-lg border border-ink-200/80 shadow-card;
   }
 
+  /* 可点击卡片的悬停：边框转品牌色 + 轻微上浮，不做放大 */
   .rh-card-hover {
-    @apply transition-all duration-200 hover:shadow-lift hover:border-brand-300/70;
+    @apply transition-all duration-200 hover:border-brand-300 hover:shadow-lift;
   }
 
-  /* ---------------- 按钮 ---------------- */
+  /* 无阴影的「平卡」：用于密集列表容器，避免一片阴影格子 */
+  .rh-card-flat {
+    @apply bg-white rounded-lg border border-ink-200/80;
+  }
+
+  /* 深色分区：首页 Hero、后台侧栏这类大块，用墨绿而不是纯黑 */
+  .rh-card-ink {
+    @apply bg-brand-900 text-paper-50 rounded-lg border border-brand-800;
+  }
+
+  /* ==================================================================
+     按钮
+     ------------------------------------------------------------------
+     6px 圆角 + 500 字重 + 1px 内描边。主按钮用深绿实色，
+     次按钮靠「白底 + 边框」而不是灰底 —— 灰底按钮在暖白页上会显脏。
+     ================================================================== */
   .rh-btn {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium
-           transition-colors duration-150 select-none whitespace-nowrap
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md px-3.5 py-2 text-sm font-medium
+           transition-all duration-150 select-none whitespace-nowrap
            disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none;
   }
   .rh-btn-primary {
-    @apply rh-btn bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800 shadow-sm;
+    @apply rh-btn bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800;
+    box-shadow: 0 1px 2px rgba(14, 46, 38, 0.24);
   }
   .rh-btn-secondary {
-    @apply rh-btn bg-white text-ink-700 border border-ink-300 hover:bg-ink-50 hover:border-ink-400;
+    @apply rh-btn bg-white text-ink-700 border border-ink-300 hover:border-ink-400 hover:bg-paper-50 active:bg-paper-100;
   }
   .rh-btn-ghost {
-    @apply rh-btn text-ink-600 hover:bg-ink-100 hover:text-ink-900;
+    @apply rh-btn text-ink-600 hover:bg-ink-100/70 hover:text-ink-900;
   }
+  /* 危险操作按钮：用赤陶而非纯红 —— 纯红在暖纸底上过于刺眼，
+     赤陶（clay）与品牌绿同属矿物色，警示够了但不破坏整页配色。 */
   .rh-btn-danger {
-    @apply rh-btn bg-red-600 text-white hover:bg-red-700 active:bg-red-800 shadow-sm;
+    @apply rh-btn bg-clay-600 text-white hover:bg-clay-700 active:bg-clay-700;
+  }
+  /* 强调按钮：赤陶色，全站最多出现一次（通常在主 CTA 或危险删除） */
+  .rh-btn-clay {
+    @apply rh-btn bg-clay-600 text-white hover:bg-clay-700 active:bg-clay-700;
   }
   .rh-btn-sm {
-    @apply px-2.5 py-1.5 text-xs rounded-md;
+    @apply px-2.5 py-1.5 text-xs rounded;
+  }
+  .rh-btn-lg {
+    @apply px-5 py-2.5 text-[15px] rounded-md;
   }
 
-  /* ---------------- 表单 ---------------- */
+  /* ==================================================================
+     表单
+     ================================================================== */
   .rh-label {
     @apply block text-sm font-medium text-ink-700 mb-1.5;
   }
   .rh-input {
-    @apply w-full rounded-lg border border-ink-300 bg-white px-3 py-2 text-sm text-ink-900
+    @apply w-full rounded-md border border-ink-300 bg-white px-3 py-2 text-sm text-ink-900
            placeholder:text-ink-400 transition-colors
-           focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none
-           disabled:bg-ink-50 disabled:text-ink-500;
+           focus:border-brand-600 focus:outline-none
+           disabled:bg-paper-200 disabled:text-ink-500;
+  }
+  .rh-input:focus {
+    /* 焦点环用品牌色的 12% 透明度：比 Tailwind 默认 20% 的环更轻，不抢视线 */
+    box-shadow: 0 0 0 3px rgba(29, 92, 71, 0.12);
   }
   .rh-select {
     @apply rh-input pr-9 cursor-pointer appearance-none;
-    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%23667590' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236E675B' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.5rem center;
     background-size: 20px 20px;
@@ -88,29 +139,66 @@
     @apply rh-input font-mono text-[13px] leading-relaxed min-h-[120px];
   }
   .rh-field-error {
-    @apply text-xs text-red-600 mt-1;
+    @apply text-xs text-clay-700 mt-1;
   }
 
-  /* ---------------- 标签 ---------------- */
+  /* ==================================================================
+     标签 / 徽标
+     ================================================================== */
   .rh-tag {
-    @apply inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset;
+    @apply inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium ring-1 ring-inset;
   }
 
-  /* ---------------- 表格 ---------------- */
+  /* 大写英文小标签：编辑设计里的「栏目名」，用来给分区起节奏 */
+  .rh-eyebrow {
+    @apply text-2xs font-semibold uppercase text-ink-400;
+    letter-spacing: 0.1em;
+  }
+
+  /* 章节标题左侧的短竖线：比图标省空间，也比下划线安静 */
+  .rh-rule-title {
+    @apply relative pl-3 text-[17px] font-semibold text-ink-900;
+  }
+  .rh-rule-title::before {
+    content: '';
+    @apply absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[15px] rounded-full bg-brand-600;
+  }
+
+  /* 发丝分割线 */
+  .rh-hairline {
+    @apply border-ink-200/80;
+  }
+
+  /* ==================================================================
+     表格
+     ------------------------------------------------------------------
+     表头不做灰底条，改成「上下双线 + 大写标签」，
+     数据行之间只留 1px 发丝线，密而不挤。
+     ================================================================== */
   .rh-table {
     @apply w-full text-sm text-left border-collapse;
   }
   .rh-table thead th {
-    @apply bg-ink-50 text-ink-500 font-medium text-xs uppercase tracking-wide px-4 py-3 border-b border-ink-200 whitespace-nowrap;
+    @apply bg-paper-200/60 text-ink-500 font-semibold text-xs
+           px-4 py-2.5 border-y border-ink-200 whitespace-nowrap;
+    letter-spacing: 0.02em;
   }
   .rh-table tbody td {
-    @apply px-4 py-3 border-b border-ink-100 text-ink-700 align-middle;
+    @apply px-4 py-3 border-b border-ink-100/90 text-ink-700 align-middle;
+  }
+  .rh-table tbody tr {
+    @apply transition-colors;
   }
   .rh-table tbody tr:hover {
-    @apply bg-brand-50/40;
+    @apply bg-brand-50/50;
+  }
+  .rh-table tbody tr:last-child td {
+    @apply border-b-0;
   }
 
-  /* ---------------- Markdown 正文 ---------------- */
+  /* ==================================================================
+     Markdown 正文（后台编辑器预览 / 简版文档）
+     ================================================================== */
   .rh-prose {
     @apply text-[15px] leading-[1.85] text-ink-800;
   }
@@ -122,17 +210,17 @@
   .rh-prose ul { @apply my-4 pl-6 list-disc space-y-1.5; }
   .rh-prose ol { @apply my-4 pl-6 list-decimal space-y-1.5; }
   .rh-prose code {
-    @apply bg-ink-100 text-[13px] px-1.5 py-0.5 rounded font-mono text-ink-800;
+    @apply bg-paper-200 text-[13px] px-1.5 py-0.5 rounded font-mono text-ink-800;
   }
   .rh-prose pre {
     @apply bg-ink-950 text-ink-100 p-4 rounded-lg overflow-x-auto my-5 text-[13px] leading-relaxed;
   }
   .rh-prose pre code { @apply bg-transparent p-0 text-inherit; }
   .rh-prose blockquote {
-    @apply border-l-4 border-brand-300 bg-brand-50/60 py-2.5 pl-4 pr-3 my-4 text-ink-700 rounded-r-lg;
+    @apply border-l-2 border-brand-600 bg-brand-50/70 py-2.5 pl-4 pr-3 my-4 text-ink-700 rounded-r-md;
   }
   .rh-prose table { @apply w-full my-5 text-sm border-collapse; }
-  .rh-prose th { @apply bg-ink-50 border border-ink-200 px-3 py-2 font-semibold text-left; }
+  .rh-prose th { @apply bg-paper-200/60 border border-ink-200 px-3 py-2 font-semibold text-left; }
   .rh-prose td { @apply border border-ink-200 px-3 py-2; }
   .rh-prose img { @apply rounded-lg my-4 max-w-full; }
   .rh-prose hr { @apply my-7 border-ink-200; }
@@ -144,10 +232,17 @@
            focus-visible:ring-brand-400 focus-visible:ring-offset-2;
   }
 
+  /* 统计数字：衬线数字 + 等宽位，做出「数据像档案」的分量感 */
+  .rh-figure {
+    @apply font-display tabular-nums leading-none text-ink-900;
+    font-variant-numeric: lining-nums tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
   /* ---------------- 门户搜索高亮 ---------------- */
 
   .rh-hl em {
-    @apply not-italic bg-amber-100 text-amber-900 rounded px-0.5;
+    @apply not-italic bg-clay-100 text-clay-700 rounded-[3px] px-0.5;
   }
 }
 
@@ -166,45 +261,45 @@
 
 /* ---------------------------- 1. 令牌 ---------------------------- */
 .rh-kb {
-  /* 画布与表面 */
-  --kb-canvas: #ffffff;
-  --kb-surface: #f7f8fa;
-  --kb-surface-2: #fbfbfc;
-  --kb-rail: #fcfcfd;
-  /* 分隔线：发丝线不用纯灰，带一点冷调才不会显脏 */
-  --kb-hairline: #e7e9ee;
-  --kb-hairline-2: #dde1e8;
-  /* 墨色三级：#14171f 主 / #3b4252 次 / #5b6373 辅，末级 #8b93a3 只做元信息 */
-  --kb-ink: #14171f;
-  --kb-ink-2: #3b4252;
-  --kb-ink-3: #5b6373;
-  --kb-muted: #8b93a3;
-  /* 品牌色沿用站点 brand-600，不改品牌值 */
-  --kb-brand: #1f47e0;
-  --kb-brand-ink: #1b37b6;
-  --kb-brand-wash: #eff3ff;
-  --kb-brand-line: #ccd9ff;
+  /* 画布与表面：暖白纸，不用纯白 —— 纯白在长文阅读里偏「屏幕味」 */
+  --kb-canvas: #fffdfa;
+  --kb-surface: #f7f4ee;
+  --kb-surface-2: #fbf9f4;
+  --kb-rail: #faf8f3;
+  /* 分隔线：发丝线带暖调，纯冷灰压在暖白底上会发青 */
+  --kb-hairline: #e8e3d9;
+  --kb-hairline-2: #ddd7ca;
+  /* 墨色三级：#1B1814 主 / #3F3A32 次 / #57514A 辅，末级 #8C8478 只做元信息 */
+  --kb-ink: #1b1814;
+  --kb-ink-2: #3f3a32;
+  --kb-ink-3: #57514a;
+  --kb-muted: #8c8478;
+  /* 品牌色沿用站点 brand-600（深松绿） */
+  --kb-brand: #1d5c47;
+  --kb-brand-ink: #164b3b;
+  --kb-brand-wash: #f1f7f4;
+  --kb-brand-line: #bbd8c9;
   /* 语义色（浅底 + 深字，全部 ≥4.5:1） */
-  --kb-tip-bg: #eff4ff;
-  --kb-tip-line: #1f47e0;
-  --kb-warn-bg: #fff8e8;
-  --kb-warn-line: #b26a00;
-  --kb-danger-bg: #fef2f2;
-  --kb-danger-line: #c0392b;
-  --kb-ok-bg: #eefaf3;
-  --kb-ok-line: #0f7b52;
-  --kb-note-bg: #f6f7f9;
-  --kb-note-line: #8b93a3;
-  /* 代码块 */
-  --kb-code-bg: #16181f;
-  --kb-code-bar: #1f222b;
-  --kb-code-ink: #e6e8ee;
-  --kb-code-muted: #8b93a5;
-  --kb-inline-code-bg: #f1f3f7;
-  --kb-inline-code-ink: #2b3348;
-  /* 高亮 */
-  --kb-mark-bg: #fff0b3;
-  --kb-mark-ink: #6b4a00;
+  --kb-tip-bg: #f1f7f4;
+  --kb-tip-line: #1d5c47;
+  --kb-warn-bg: #fdf6ec;
+  --kb-warn-line: #a3661a;
+  --kb-danger-bg: #fdf2f0;
+  --kb-danger-line: #b23c2c;
+  --kb-ok-bg: #f0f8f3;
+  --kb-ok-line: #146b4b;
+  --kb-note-bg: #f7f4ee;
+  --kb-note-line: #8c8478;
+  /* 代码块：不用纯黑，压成带一点绿的墨，和品牌色同族 */
+  --kb-code-bg: #23261d;
+  --kb-code-bar: #2b2f24;
+  --kb-code-ink: #e7e9df;
+  --kb-code-muted: #8b9180;
+  --kb-inline-code-bg: #f2efe7;
+  --kb-inline-code-ink: #2b2620;
+  /* 高亮：赤陶底，比系统黄底更贴合暖纸画布 */
+  --kb-mark-bg: #fae9da;
+  --kb-mark-ink: #823f23;
 
   background: var(--kb-canvas);
   color: var(--kb-ink-2);
@@ -216,23 +311,23 @@ html[data-kb-theme='dark'] {
   color-scheme: dark;
 }
 html[data-kb-theme='dark'] .rh-kb {
-  --kb-canvas: #0b0d12;
-  --kb-surface: #12151c;
-  --kb-surface-2: #0f1218;
-  --kb-rail: #0d1016;
-  --kb-hairline: #22262f;
-  --kb-hairline-2: #2c313c;
-  /* 深色不用纯白正文（#fff 在暗底上会晕），压到 #e8eaf0 */
-  --kb-ink: #e8eaf0;
-  --kb-ink-2: #c6ccd8;
-  --kb-ink-3: #9aa3b4;
-  --kb-muted: #798093;
-  --kb-brand: #8ea6ff;
-  --kb-brand-ink: #b3c3ff;
-  --kb-brand-wash: rgba(92, 122, 255, 0.14);
-  --kb-brand-line: rgba(120, 148, 255, 0.32);
-  --kb-tip-bg: rgba(92, 122, 255, 0.12);
-  --kb-tip-line: #8ea6ff;
+  --kb-canvas: #0c0f0c;
+  --kb-surface: #141814;
+  --kb-surface-2: #101310;
+  --kb-rail: #0e110e;
+  --kb-hairline: #252a24;
+  --kb-hairline-2: #313830;
+  /* 深色不用纯白正文（#fff 在暗底上会晕），压到 #e8eae2 */
+  --kb-ink: #e8eae2;
+  --kb-ink-2: #c6cabc;
+  --kb-ink-3: #9aa392;
+  --kb-muted: #79806f;
+  --kb-brand: #7fc9a8;
+  --kb-brand-ink: #a6dcc1;
+  --kb-brand-wash: rgba(91, 151, 129, 0.16);
+  --kb-brand-line: rgba(127, 201, 168, 0.32);
+  --kb-tip-bg: rgba(91, 151, 129, 0.14);
+  --kb-tip-line: #7fc9a8;
   --kb-warn-bg: rgba(214, 158, 46, 0.14);
   --kb-warn-line: #e3b341;
   --kb-danger-bg: rgba(214, 86, 86, 0.14);
@@ -240,15 +335,15 @@ html[data-kb-theme='dark'] .rh-kb {
   --kb-ok-bg: rgba(30, 160, 110, 0.14);
   --kb-ok-line: #5fd0a4;
   --kb-note-bg: rgba(255, 255, 255, 0.04);
-  --kb-note-line: #4a5162;
-  --kb-code-bg: #0f1117;
-  --kb-code-bar: #161922;
-  --kb-code-ink: #dde1ea;
-  --kb-code-muted: #7d8598;
+  --kb-note-line: #4a5145;
+  --kb-code-bg: #0f120c;
+  --kb-code-bar: #171b13;
+  --kb-code-ink: #dde1d6;
+  --kb-code-muted: #7d8574;
   --kb-inline-code-bg: rgba(255, 255, 255, 0.07);
-  --kb-inline-code-ink: #d9dfeb;
-  --kb-mark-bg: #4b3a00;
-  --kb-mark-ink: #ffe58a;
+  --kb-inline-code-ink: #d9dfd4;
+  --kb-mark-bg: #4b2f16;
+  --kb-mark-ink: #f0bd8f;
 }
 
 /* ------------------------ 2. 三栏骨架 ------------------------ */
@@ -1520,80 +1615,114 @@ html[data-kb-theme='dark'] .rh-kb {
   text-align: right;
 }
 
-/* ------------------------ 14. 顶部导航语义化（配深色） ------------------------ */
+/* ==================================================================
+   15. 门户顶栏（Paper & Pine）
+   ------------------------------------------------------------------
+   导航不再用「药丸背景」，改成贴底边的指示线：
+   顶栏本来就有一条发丝线，指示线压在上面形成「当前章节」的标记，
+   比色块更安静，也更像一份刊物的目录条。
+   ================================================================== */
 .rh-topbar {
-  background: rgba(255, 255, 255, 0.92);
-  border-bottom: 1px solid #e7e9ee;
+  background: rgba(253, 252, 248, 0.86);
+  border-bottom: 1px solid #e4e0d7;
+  backdrop-filter: saturate(140%) blur(12px);
 }
 html[data-kb-theme='dark'] .rh-topbar {
-  background: rgba(11, 13, 18, 0.92);
-  border-bottom-color: #22262f;
+  background: rgba(12, 15, 12, 0.88);
+  border-bottom-color: #252a24;
 }
 .rh-topbar .rh-brand-name {
-  color: #14171f;
+  color: #1b1814;
 }
 .rh-topbar .rh-brand-sub {
-  color: #8b93a3;
+  color: #8c8478;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-size: 9.5px;
 }
 html[data-kb-theme='dark'] .rh-topbar .rh-brand-name {
-  color: #e8eaf0;
+  color: #e8eae2;
 }
-.rh-navlink {
-  padding: 6px 12px;
+
+/* 品牌标：墨绿实心方块 + 反白字母，全站唯一的高饱和色块 */
+.rh-brandmark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
   border-radius: 7px;
+  background: linear-gradient(155deg, #246e56 0%, #123c30 100%);
+  color: #f4f8f5;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* 导航项：高度显式等于顶栏高（64px），指示线用 border-bottom 画，
+   这样它必然和顶栏底边框重合 —— 不用负 margin 也没溢出风险。 */
+.rh-navlink {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 64px;
+  padding: 0 12px;
   font-size: 13.5px;
-  color: #5b6373;
-  transition: background-color 0.14s ease, color 0.14s ease;
+  color: #57514a;
+  border-bottom: 2px solid transparent;
+  transition: color 0.14s ease, border-color 0.14s ease;
 }
 .rh-navlink:hover {
-  background: #f1f3f7;
-  color: #14171f;
+  color: #1b1814;
+  border-bottom-color: #cfc9bc;
 }
 .rh-navlink.is-active {
-  background: #eff3ff;
-  color: #1b37b6;
-  font-weight: 500;
+  color: #123c30;
+  font-weight: 600;
+  border-bottom-color: #1d5c47;
 }
 html[data-kb-theme='dark'] .rh-navlink {
-  color: #9aa3b4;
+  color: #9aa392;
 }
 html[data-kb-theme='dark'] .rh-navlink:hover {
-  background: #171b23;
-  color: #e8eaf0;
+  color: #e8eae2;
+  border-bottom-color: #313830;
 }
 html[data-kb-theme='dark'] .rh-navlink.is-active {
-  background: rgba(92, 122, 255, 0.14);
-  color: #b3c3ff;
+  color: #a6dcc1;
+  border-bottom-color: #7fc9a8;
 }
+
+/* 顶栏搜索：默认「陷进去」（纸色底），聚焦时抬起成白面板并加焦点环 */
 .rh-search-field {
   width: 100%;
   height: 34px;
-  border-radius: 8px;
-  border: 1px solid #dde1e8;
-  background: #f6f7f9;
-  color: #14171f;
+  border-radius: 7px;
+  border: 1px solid #e4e0d7;
+  background: #f1eee6;
+  color: #1b1814;
   font-size: 13.5px;
   padding: 0 74px 0 32px;
   transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .rh-search-field::placeholder {
-  color: #8b93a3;
+  color: #8c8478;
 }
 .rh-search-field:focus {
   outline: none;
   background: #fff;
-  border-color: #1f47e0;
-  box-shadow: 0 0 0 3px rgba(31, 71, 224, 0.12);
+  border-color: #1d5c47;
+  box-shadow: 0 0 0 3px rgba(29, 92, 71, 0.12);
 }
 html[data-kb-theme='dark'] .rh-search-field {
-  background: #12151c;
-  border-color: #2c313c;
-  color: #e8eaf0;
+  background: #141814;
+  border-color: #313830;
+  color: #e8eae2;
 }
 html[data-kb-theme='dark'] .rh-search-field:focus {
-  background: #0f1218;
-  border-color: #8ea6ff;
-  box-shadow: 0 0 0 3px rgba(120, 148, 255, 0.16);
+  background: #101310;
+  border-color: #7fc9a8;
+  box-shadow: 0 0 0 3px rgba(127, 201, 168, 0.16);
 }
 .rh-kbd {
   display: inline-flex;
@@ -1601,79 +1730,244 @@ html[data-kb-theme='dark'] .rh-search-field:focus {
   height: 18px;
   padding: 0 5px;
   border-radius: 4px;
-  border: 1px solid #dde1e8;
+  border: 1px solid #ddd7ca;
   background: #fff;
-  color: #8b93a3;
-  font-size: 10.5px;
+  color: #8c8478;
+  font-size: 10px;
   font-family: theme('fontFamily.mono');
+  letter-spacing: 0.02em;
   line-height: 1;
 }
 html[data-kb-theme='dark'] .rh-kbd {
-  border-color: #2c313c;
-  background: #12151c;
-  color: #798093;
+  border-color: #313830;
+  background: #141814;
+  color: #79806f;
 }
 .rh-suggest {
   background: #fff;
-  border-color: #e7e9ee;
+  border-color: #e4e0d7;
 }
 .rh-toplink-muted {
-  color: #5b6373;
+  color: #57514a;
 }
 html[data-kb-theme='dark'] .rh-topbar .rh-btn-ghost,
 html[data-kb-theme='dark'] .rh-topbar .rh-toplink-muted {
-  color: #9aa3b4;
+  color: #9aa392;
 }
 html[data-kb-theme='dark'] .rh-topbar .rh-btn-ghost:hover {
-  background: #171b23;
-  color: #e8eaf0;
+  background: #171b13;
+  color: #e8eae2;
 }
 html[data-kb-theme='dark'] .rh-topbar .text-ink-600 {
-  color: #b3bccc;
+  color: #b3bcac;
 }
 html[data-kb-theme='dark'] .rh-suggest {
-  background: #12151c;
-  border-color: #22262f;
+  background: #141814;
+  border-color: #252a24;
 }
 html[data-kb-theme='dark'] .rh-suggest button {
-  color: #c6ccd8;
+  color: #c6cabc;
 }
 html[data-kb-theme='dark'] .rh-suggest button:hover {
-  background: #171b23;
+  background: #171b13;
 }
 html[data-kb-theme='dark'] .rh-suggest .bg-brand-50 {
-  background: rgba(92, 122, 255, 0.14);
+  background: rgba(91, 151, 129, 0.16);
 }
 
-/* 访客徽标：浅色绿底，深色下压成低饱和描边胶囊，避免顶栏里一块亮白 */
+/* 访客徽标：不用「亮绿胶囊」。改成描边小标 + 一个呼吸的点，
+   让「免登录」成为一条安静的事实，而不是一个促销角标。 */
 .rh-guest-badge {
-  background: #ecfdf5;
-  color: #047857;
-  box-shadow: inset 0 0 0 1px #a7f3d0;
+  background: transparent;
+  color: #146b4b;
+  box-shadow: inset 0 0 0 1px #bbd8c9;
 }
 .rh-guest-note {
-  color: #047857;
+  color: #146b4b;
 }
 html[data-kb-theme='dark'] .rh-guest-badge {
-  background: rgba(16, 185, 129, 0.12);
-  color: #6ee7b7;
-  box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.26);
+  background: transparent;
+  color: #7fc9a8;
+  box-shadow: inset 0 0 0 1px rgba(127, 201, 168, 0.32);
 }
 html[data-kb-theme='dark'] .rh-guest-note {
-  color: #6ee7b7;
+  color: #7fc9a8;
 }
 
-/* 搜索高亮（深色下要换底色，否则黄底白字看不清） */
+/* 搜索高亮（深色下要换底色，否则浅底深字看不清） */
 html[data-kb-theme='dark'] .rh-hl em {
-  background: #4b3a00;
-  color: #ffe58a;
+  background: #4b2f16;
+  color: #f0bd8f;
 }
 
 /* 门户页脚深色 */
 html[data-kb-theme='dark'] .rh-portal-footer {
-  background: #0d1016;
-  border-color: #22262f;
-  color: #798093;
+  background: #0c0f0c;
+  border-color: #252a24;
+  color: #79806f;
+}
+
+/* ============================================================
+   18. 后台控制台：页头 / 筛选条 / 行内操作
+   ------------------------------------------------------------
+   后台的页面骨架统一成「页眉（标题+操作+发丝线）→ 筛选条 → 数据表」，
+   七个子页共用同一套节奏，切换页面时不会跳。
+   ============================================================ */
+
+/* 页头：标题在左、操作在右；底边一条发丝线当作内容的分界，
+   而不是再用一张卡片把标题包起来。 */
+.rh-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid theme('colors.ink.300');
+}
+.rh-page-title {
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  color: theme('colors.ink.900');
+}
+.rh-page-sub {
+  margin-top: 5px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: theme('colors.ink.500');
+}
+.rh-page-sub b {
+  font-weight: 600;
+  color: theme('colors.ink.700');
+  font-variant-numeric: tabular-nums;
+}
+.rh-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 筛选条：白底 + 发丝线，字段之间用统一的 12px 间距；
+   不再套一层 .rh-card 阴影，避免页面里出现「卡片套卡片」。 */
+.rh-filterbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 13px 16px;
+  background: #fff;
+  border: 1px solid theme('colors.ink.200');
+  border-radius: 8px;
+}
+.rh-filterbar .rh-field {
+  min-width: 148px;
+  flex: 1 1 148px;
+}
+.rh-filterbar .rh-field.is-wide {
+  flex: 2 1 260px;
+}
+
+/* 状态分组小标签（全部 / 已发布 / 草稿 …），带条数 */
+.rh-chipbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rh-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid theme('colors.ink.200');
+  background: #fff;
+  font-size: 12px;
+  color: theme('colors.ink.600');
+  white-space: nowrap;
+  transition: background-color 0.14s, border-color 0.14s, color 0.14s;
+}
+.rh-chip:hover {
+  border-color: theme('colors.ink.400');
+  color: theme('colors.ink.900');
+}
+.rh-chip.is-active {
+  background: theme('colors.brand.600');
+  border-color: theme('colors.brand.600');
+  color: #fff;
+}
+.rh-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.rh-chip-n {
+  margin-left: 6px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.62;
+}
+
+/* 行内图标按钮：表格「操作」列专用，28px 小方块，
+   文字按钮在 8 个列里会把行撑得很脏。 */
+.rh-iconbtn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: theme('colors.ink.500');
+  transition: background-color 0.14s, color 0.14s;
+}
+.rh-iconbtn:hover {
+  background: theme('colors.paper.200');
+  color: theme('colors.ink.900');
+}
+.rh-iconbtn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+.rh-iconbtn.is-danger:hover {
+  background: theme('colors.clay.50');
+  color: theme('colors.clay.700');
+}
+.rh-iconbtn.is-on {
+  color: theme('colors.brand.600');
+}
+
+/* 点阵底：用于深色封面 / Hero 的极淡纹理，避免大块纯色发闷 */
+.rh-dots {
+  background-image: radial-gradient(currentColor 1px, transparent 1px);
+  background-size: 22px 22px;
+  color: #f8f6f1;
+}
+
+/* 空态 / 错误态：一个描边方块 + 两行文字，不用插图插画 */
+.rh-empty {
+  padding: 60px 24px;
+  text-align: center;
+}
+.rh-empty-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto;
+  border-radius: 10px;
+  border: 1px solid theme('colors.ink.200');
+  background: theme('colors.paper.50');
+  color: theme('colors.ink.400');
+}
+.rh-empty-title {
+  margin-top: 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: theme('colors.ink.800');
+}
+.rh-empty-desc {
+  margin-top: 4px;
+  font-size: 12px;
+  color: theme('colors.ink.400');
 }
 
 @layer utilities {

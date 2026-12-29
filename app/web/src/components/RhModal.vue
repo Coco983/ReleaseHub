@@ -1,8 +1,12 @@
 <script setup>
 /**
  * 通用弹窗：支持遮罩关闭、Esc 关闭、body 滚动锁定
+ *
+ * 视觉：12px 圆角、白面、一层几乎看不见的厚度（不用大阴影），
+ * 头尾各一条发丝线，页脚用暖纸色把操作区和内容区分开。
  */
 import { onMounted, onBeforeUnmount } from 'vue';
+import KbIcon from '@/components/kb/KbIcon.vue';
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -46,24 +50,31 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
         role="dialog"
         aria-modal="true"
       >
-        <div class="absolute inset-0 bg-ink-950/45 backdrop-blur-[2px]" @click="closeOnMask && close()" />
+        <div class="absolute inset-0 bg-ink-950/40 backdrop-blur-[2px]" @click="closeOnMask && close()" />
         <div
-          class="relative bg-white rounded-2xl shadow-lift w-full flex flex-col max-h-[88vh] animate-fade-up"
+          class="relative bg-white rounded-xl border border-ink-200/80 shadow-lift w-full flex flex-col max-h-[88vh] animate-fade-up"
           :class="sizes[size]"
         >
           <header
             v-if="title"
-            class="flex items-center justify-between px-6 py-4 border-b border-ink-200 shrink-0"
+            class="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-ink-200/80 shrink-0"
           >
-            <h3 class="text-base font-semibold text-ink-900">{{ title }}</h3>
-            <button class="rh-btn-ghost rh-btn-sm !px-2" aria-label="关闭" @click="close">✕</button>
+            <h3 class="text-[15px] font-semibold text-ink-900 truncate">{{ title }}</h3>
+            <button
+              class="rh-iconbtn -mr-1.5"
+              aria-label="关闭"
+              title="关闭"
+              @click="close"
+            >
+              <KbIcon name="close" :size="16" />
+            </button>
           </header>
-          <div class="px-6 py-5 overflow-y-auto grow">
+          <div class="px-5 py-5 overflow-y-auto grow">
             <slot />
           </div>
           <footer
             v-if="$slots.footer"
-            class="flex items-center justify-end gap-2 px-6 py-4 border-t border-ink-200 bg-ink-50/60 rounded-b-2xl shrink-0"
+            class="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-ink-200/80 bg-paper-50 rounded-b-xl shrink-0"
           >
             <slot name="footer" />
           </footer>

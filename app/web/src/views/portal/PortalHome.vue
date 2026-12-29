@@ -2,17 +2,23 @@
 /**
  * 门户首页（面向普通访客）
  *
- * 设计目标（用户反馈「让用户更直观」）：
- *   1. 第一屏就说清「我是谁 / 这里有什么 / 要不要登录」——免登录声明前置；
- *   2. 提供两条直觉路径：知道关键词 → 全站搜索；不知道点哪 → 「我要…」三个任务入口；
- *   3. 产品卡片不再只跳文档，而是把文档 / 视频 / 安装包三个入口都显式铺出来；
- *   4. 每个板块都有「这个板块是什么 + 查看全部」的说明，避免无名列表。
+ * 信息架构（自上而下 5 段，比原来少 3 段，避免「模块清单」感）：
+ *   ① 封面 Hero：我是谁 / 这里有什么 / 要不要登录 —— 一屏答完，搜索是主操作
+ *   ② 三种取用方式：文档 / 视频 / 安装包，按「意图」而非内部 taxonomy 分
+ *   ③ 按产品找：目录式索引行，一眼扫完所有产品线
+ *   ④ 最近更新 + 侧栏榜单：内容活跃度证据
+ *   ⑤ 视频教程
+ * 兜底引导压成一行文字，不再单独占一块卡片。
+ *
+ * 视觉：Paper & Pine。Hero 用墨绿深色（全站唯一的大色块，充当「封面」），
+ * 其余全部暖白纸面 —— 深浅交替形成阅读节奏，而不是一整页浅灰卡片墙。
  *
  * 所有数据来自公开的 /portal/home，匿名可读；不依赖任何需要登录的后台接口。
  */
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { portalApi } from '@/api';
+import KbIcon from '@/components/kb/KbIcon.vue';
 
 const router = useRouter();
 const data = ref(null);
@@ -21,42 +27,6 @@ const error = ref('');
 const keyword = ref('');
 
 const HOT_KEYWORDS = ['安装', '部署', '快速开始', '升级'];
-
-const TASKS = computed(() => [
-  {
-    key: 'docs',
-    icon: '📄',
-    title: '查操作文档',
-    desc: '按步骤照着做，带版本更新记录，可在线打印',
-    count: stats.value.documents,
-    unit: '篇文档',
-    to: { name: 'portal-docs' },
-    color: 'bg-brand-50 text-brand-600 ring-brand-100',
-    cta: '浏览文档',
-  },
-  {
-    key: 'videos',
-    icon: '🎬',
-    title: '看视频教程',
-    desc: '跟着画面一步步操作，支持断点续播',
-    count: stats.value.videos,
-    unit: '个视频',
-    to: { name: 'portal-videos' },
-    color: 'bg-violet-50 text-violet-600 ring-violet-100',
-    cta: '观看教程',
-  },
-  {
-    key: 'packages',
-    icon: '⬓',
-    title: '下载安装包',
-    desc: '按产品和平台挑版本，附带 SHA256 校验码',
-    count: stats.value.packages,
-    unit: '个安装包',
-    to: { name: 'portal-packages' },
-    color: 'bg-emerald-50 text-emerald-600 ring-emerald-100',
-    cta: '获取安装包',
-  },
-]);
 
 const stats = computed(() => {
   const s = data.value?.stats;
@@ -69,6 +39,46 @@ const stats = computed(() => {
     packages: ps.reduce((n, p) => n + (p.pkg_count || 0), 0),
   };
 });
+
+const TASKS = computed(() => [
+  {
+    key: 'docs',
+    icon: 'doc',
+    title: '查操作文档',
+    desc: '按步骤照着做，带版本更新记录',
+    count: stats.value.documents,
+    unit: '篇',
+    to: { name: 'portal-docs' },
+    cta: '浏览文档',
+  },
+  {
+    key: 'videos',
+    icon: 'video',
+    title: '看视频教程',
+    desc: '跟着画面操作，支持断点续播',
+    count: stats.value.videos,
+    unit: '个',
+    to: { name: 'portal-videos' },
+    cta: '观看教程',
+  },
+  {
+    key: 'packages',
+    icon: 'box',
+    title: '下载安装包',
+    desc: '按产品与平台挑版本，附 SHA256 校验',
+    count: stats.value.packages,
+    unit: '个',
+    to: { name: 'portal-packages' },
+    cta: '获取安装包',
+  },
+]);
+
+/** 从 "2026-12-16 12:35:42" 取出 "12-16"，用于列表左侧的日期栏 */
+function md(s) {
+  const str = String(s || '');
+  const m = str.match(/\d{4}-(\d{2})-(\d{2})/);
+  return m ? `${m[1]}-${m[2]}` : '—';
+}
 
 async function load() {
   loading.value = true;
@@ -93,332 +103,442 @@ onMounted(load);
 </script>
 
 <template>
-  <div class="max-w-7xl mx-auto px-4 lg:px-6">
-    <!-- ① 免登录声明：把「要不要登录」这个疑问在第一屏就消掉 -->
-    <div class="mt-5 rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-      <span class="font-medium text-emerald-800">👋 无需登录</span>
-      <span class="text-emerald-700">文档、视频教程、安装包都可以直接浏览和下载，不必注册或申请权限。</span>
-      <span class="text-emerald-600/80 text-xs">仅发布方单独标记的少量内部资料需登录。</span>
-    </div>
-
-    <!-- ② Hero + 全站搜索 -->
-    <section class="py-9 lg:py-12">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
-        <div class="lg:col-span-7 min-w-0">
-          <span class="rh-tag bg-brand-50 text-brand-700 ring-brand-200 mb-4">统一发布出口</span>
-          <h1 class="text-3xl lg:text-[40px] font-bold text-ink-900 leading-tight tracking-tight">
-            找文档、看教程、下安装包，<br class="hidden sm:block" />一个入口就够了
-          </h1>
-          <p class="mt-4 text-[15px] leading-relaxed text-ink-500 max-w-2xl">
-            各产品的操作说明、演示视频和最新版本都集中在这里，由发布方统一维护。
-            你看到的永远是最新的，不用再翻网盘、群聊或旧邮件。
-          </p>
-
-          <!-- 统计数字即入口：点击直达对应列表（产品跳本页「按产品找」区域） -->
-          <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-600">
-            <a href="#products" class="rh-stat-link group">
-              <strong class="text-ink-900 text-base group-hover:text-brand-700 transition-colors">{{ stats.products }}</strong> 个产品
-            </a>
-            <span class="text-ink-200">|</span>
-            <RouterLink :to="{ name: 'portal-docs' }" class="rh-stat-link group">
-              <strong class="text-ink-900 text-base group-hover:text-brand-700 transition-colors">{{ stats.documents }}</strong> 篇文档
-            </RouterLink>
-            <span class="text-ink-200">|</span>
-            <RouterLink :to="{ name: 'portal-videos' }" class="rh-stat-link group">
-              <strong class="text-ink-900 text-base group-hover:text-brand-700 transition-colors">{{ stats.videos }}</strong> 个视频
-            </RouterLink>
-            <span class="text-ink-200">|</span>
-            <RouterLink :to="{ name: 'portal-packages' }" class="rh-stat-link group">
-              <strong class="text-ink-900 text-base group-hover:text-brand-700 transition-colors">{{ stats.packages }}</strong> 个安装包
-            </RouterLink>
-          </div>
-
-          <div class="mt-6 flex flex-wrap gap-2.5">
-            <a href="#what-to-do" class="rh-btn-primary">看看能做什么 ↓</a>
-            <a href="#products" class="rh-btn-secondary">按产品找</a>
-          </div>
-        </div>
-
-        <!-- 搜索卡：不记得分类时的最短路径 -->
-        <div class="lg:col-span-5 min-w-0">
-          <div class="rh-card p-5 sm:p-6">
-            <div class="flex items-center gap-2.5 mb-1">
-              <span class="w-8 h-8 rounded-lg bg-brand-50 text-brand-600 grid place-items-center text-base shrink-0">🔍</span>
-              <h2 class="text-base font-semibold text-ink-900">全站搜索</h2>
+  <div>
+    <!-- ============================================================
+         ① 封面 Hero
+         ============================================================ -->
+    <section class="relative bg-brand-900 text-paper-50 overflow-hidden">
+      <!-- 一层极淡的斜向光晕，给纯色块一点空气感（不做花哨渐变球） -->
+      <div
+        class="pointer-events-none absolute -top-40 -right-20 w-[560px] h-[560px] rounded-full
+               bg-brand-700/30 blur-[120px]"
+        aria-hidden="true"
+      />
+      <div class="relative max-w-[1320px] mx-auto px-4 lg:px-8 pt-14 pb-20 lg:pt-20 lg:pb-24">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+          <!-- 左：标题 + 搜索 -->
+          <div class="lg:col-span-7 min-w-0">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-px bg-brand-300/70" />
+              <span class="text-2xs font-semibold uppercase tracking-label text-brand-300">
+                统一发布出口 · 免登录
+              </span>
             </div>
-            <p class="text-sm text-ink-500 mb-4">不记得内容放在哪个分类？直接搜关键词最快。</p>
 
-            <form class="flex gap-2" @submit.prevent="goSearch(keyword)">
-              <input
-                v-model="keyword"
-                type="search"
-                class="rh-input min-w-0 flex-1"
-                placeholder="例如：安装、部署、版本号…"
-                aria-label="全站搜索关键词"
-              />
-              <button type="submit" class="rh-btn-primary shrink-0" :disabled="keyword.trim().length < 2">搜索</button>
+            <h1 class="mt-5 text-[32px] sm:text-[40px] lg:text-[46px] font-bold leading-[1.18] tracking-tightest">
+              找文档、看教程、下安装包
+              <br class="hidden sm:block" />
+              <span class="text-brand-300">一个入口</span>就够了
+            </h1>
+
+            <p class="mt-5 text-[15px] leading-relaxed text-brand-100/75 max-w-xl">
+              各产品的操作说明、演示视频与最新版本集中在这里，由发布方统一维护。
+              你看到的就是最新版，不用再翻网盘、群聊或旧邮件。
+            </p>
+
+            <!-- 主操作：搜索 —— 白底大框，是全站最高优先级的输入 -->
+            <form class="mt-8 flex flex-col sm:flex-row gap-2 max-w-xl" @submit.prevent="goSearch(keyword)">
+              <div class="relative flex-1 min-w-0">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400 pointer-events-none">
+                  <KbIcon name="search" :size="17" />
+                </span>
+                <input
+                  v-model="keyword"
+                  type="search"
+                  class="w-full h-11 rounded-md bg-white text-ink-900 text-sm pl-10 pr-3
+                         placeholder:text-ink-400 border border-transparent
+                         focus:outline-none focus:ring-[3px] focus:ring-brand-300/40"
+                  placeholder="搜文档、视频、安装包，例如「安装」「部署」"
+                  aria-label="全站搜索关键词"
+                />
+              </div>
+              <!-- 禁用态不用 opacity：半透明白字压在墨绿上会变成灰绿，像坏掉了。
+                   改成「凹陷的浅色块 + 40% 白字」，一眼能看出是「还没输入」而不是「按钮坏了」。 -->
+              <button
+                type="submit"
+                class="h-11 px-6 rounded-md text-sm font-medium shrink-0 transition-colors
+                       bg-brand-500 text-white hover:bg-brand-400
+                       disabled:bg-white/10 disabled:text-white/55 disabled:hover:bg-white/10"
+                :disabled="keyword.trim().length < 2"
+              >
+                搜索
+              </button>
             </form>
 
-            <div class="mt-4">
-              <p class="text-xs text-ink-400 mb-2">大家常搜：</p>
-              <div class="flex flex-wrap gap-1.5">
-                <button
-                  v-for="k in HOT_KEYWORDS"
-                  :key="k"
-                  class="rh-tag bg-ink-50 text-ink-600 ring-ink-200 hover:bg-brand-50 hover:text-brand-700 hover:ring-brand-200 transition-colors"
-                  @click="goSearch(k)"
-                >
-                  {{ k }}
-                </button>
-              </div>
+            <div class="mt-3.5 flex flex-wrap items-center gap-2">
+              <span class="text-2xs text-brand-300/60">常搜</span>
+              <button
+                v-for="k in HOT_KEYWORDS"
+                :key="k"
+                class="rounded px-2 py-0.5 text-2xs text-brand-100/80 border border-white/15
+                       hover:bg-white/10 hover:text-white transition-colors"
+                @click="goSearch(k)"
+              >
+                {{ k }}
+              </button>
+            </div>
+          </div>
+
+          <!-- 右：内容索引（统计即入口） -->
+          <div class="lg:col-span-5 lg:pl-10 lg:border-l lg:border-white/10 min-w-0">
+            <p class="text-2xs font-semibold uppercase tracking-label text-brand-300/60">Index · 内容索引</p>
+
+            <div class="mt-5 grid grid-cols-2 gap-x-6 gap-y-7">
+              <RouterLink :to="{ name: 'portal-docs' }" class="group">
+                <p class="rh-figure text-[34px] text-paper-50 group-hover:text-brand-300 transition-colors">
+                  {{ stats.documents }}
+                </p>
+                <p class="mt-1.5 text-[12.5px] text-brand-100/70 flex items-center gap-1">
+                  篇操作文档
+                  <KbIcon name="chevron" :size="11" class="opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
+                </p>
+              </RouterLink>
+
+              <RouterLink :to="{ name: 'portal-videos' }" class="group">
+                <p class="rh-figure text-[34px] text-paper-50 group-hover:text-brand-300 transition-colors">
+                  {{ stats.videos }}
+                </p>
+                <p class="mt-1.5 text-[12.5px] text-brand-100/70 flex items-center gap-1">
+                  个视频教程
+                  <KbIcon name="chevron" :size="11" class="opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
+                </p>
+              </RouterLink>
+
+              <RouterLink :to="{ name: 'portal-packages' }" class="group">
+                <p class="rh-figure text-[34px] text-paper-50 group-hover:text-brand-300 transition-colors">
+                  {{ stats.packages }}
+                </p>
+                <p class="mt-1.5 text-[12.5px] text-brand-100/70 flex items-center gap-1">
+                  个安装包
+                  <KbIcon name="chevron" :size="11" class="opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
+                </p>
+              </RouterLink>
+
+              <a href="#products" class="group">
+                <p class="rh-figure text-[34px] text-paper-50 group-hover:text-brand-300 transition-colors">
+                  {{ stats.products }}
+                </p>
+                <p class="mt-1.5 text-[12.5px] text-brand-100/70 flex items-center gap-1">
+                  条产品线
+                  <KbIcon name="chevron" :size="11" class="opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
+                </p>
+              </a>
             </div>
 
-            <p class="mt-4 pt-3 border-t border-ink-100 text-xs text-ink-400">
-              一次覆盖 文档 / 视频教程 / 安装包 三类内容
-            </p>
+            <div class="mt-8 pt-5 border-t border-white/10">
+              <p class="text-[12.5px] leading-relaxed text-brand-100/60">
+                <span class="inline-flex items-center gap-1.5 font-medium text-brand-300">
+                  <span class="w-1.5 h-1.5 rounded-full bg-brand-300" />无需登录
+                </span>
+                <br />
+                文档、视频、安装包均可直接浏览与下载。只有发布方单独标记的内部资料才需登录。
+              </p>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 加载中 -->
-    <div v-if="loading" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 pb-10">
-      <div v-for="i in 3" :key="i" class="rh-card p-5 animate-pulse min-w-0">
-        <div class="h-9 w-9 rounded-xl bg-ink-100 mb-4" />
-        <div class="h-4 w-2/3 bg-ink-100 rounded mb-2.5" />
-        <div class="h-3 w-full bg-ink-100 rounded mb-1.5" />
-        <div class="h-3 w-4/5 bg-ink-100 rounded" />
+    <!-- ============================================================
+         ② 三种取用方式（上浮压在 Hero 底边上）
+         ============================================================ -->
+    <section class="relative z-10 max-w-[1320px] mx-auto px-4 lg:px-8 -mt-11">
+      <div v-if="loading" class="grid sm:grid-cols-3 gap-4">
+        <div v-for="i in 3" :key="i" class="bg-white rounded-lg border border-ink-200/80 shadow-lift p-5 animate-pulse">
+          <div class="h-8 w-10 rounded bg-ink-100 mb-4" />
+          <div class="h-4 w-1/2 bg-ink-100 rounded mb-2" />
+          <div class="h-3 w-4/5 bg-ink-100 rounded" />
+        </div>
       </div>
-    </div>
 
-    <!-- 错误 -->
-    <div v-else-if="error" class="rh-card p-8 text-center mb-10">
-      <p class="text-ink-500 mb-4">⚠ {{ error }}</p>
-      <button class="rh-btn-secondary" @click="load">重试</button>
-    </div>
+      <div v-else-if="error" class="bg-white rounded-lg border border-ink-200 shadow-lift p-8 text-center">
+        <p class="text-ink-500 mb-4">⚠ {{ error }}</p>
+        <button class="rh-btn-secondary" @click="load">重试</button>
+      </div>
 
-    <template v-else-if="data">
-      <!-- ③ 「我要…」任务入口：按用户意图而不是内部 taxonomy 组织 -->
-      <section id="what-to-do" class="pb-12 scroll-mt-20">
-        <div class="mb-4">
-          <h2 class="text-lg font-semibold text-ink-900">你要做什么？</h2>
-          <p class="text-sm text-ink-500 mt-1">点一下就到对应内容，全部无需登录。</p>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <RouterLink
-            v-for="t in TASKS"
-            :key="t.key"
-            :to="t.to"
-            class="rh-card rh-card-hover p-5 group flex flex-col min-w-0"
-          >
-            <div class="flex items-start justify-between gap-3">
-              <span class="w-11 h-11 rounded-xl grid place-items-center text-xl shrink-0 ring-1 ring-inset" :class="t.color">
-                {{ t.icon }}
-              </span>
-              <span class="text-xs text-ink-400 pt-1 shrink-0">{{ t.count }} {{ t.unit }}</span>
-            </div>
-            <h3 class="mt-4 font-semibold text-ink-900 group-hover:text-brand-700 transition-colors">{{ t.title }}</h3>
-            <p class="text-sm text-ink-500 mt-1.5 leading-relaxed flex-1">{{ t.desc }}</p>
-            <div class="mt-4 pt-3 border-t border-ink-100 flex items-center justify-between text-sm font-medium text-brand-600">
-              <span>{{ t.cta }}</span>
-              <span class="group-hover:translate-x-0.5 transition-transform">→</span>
-            </div>
-          </RouterLink>
-        </div>
-      </section>
-
-      <!-- ④ 按产品找：一个产品卡片同时给出三类内容的入口 -->
-      <section id="products" class="pb-12 scroll-mt-20">
-        <div class="flex items-baseline justify-between mb-4 gap-3 flex-wrap">
-          <div>
-            <h2 class="text-lg font-semibold text-ink-900">按产品找</h2>
-            <p class="text-sm text-ink-500 mt-1">知道用的是哪个产品，就从这里进去。</p>
+      <div v-else class="grid sm:grid-cols-3 gap-4">
+        <RouterLink
+          v-for="(t, i) in TASKS"
+          :key="t.key"
+          :to="t.to"
+          class="group bg-white rounded-lg border border-ink-200/80 shadow-lift p-5 flex flex-col
+                 hover:border-brand-300 transition-colors"
+        >
+          <div class="flex items-start justify-between">
+            <span class="w-9 h-9 rounded-md bg-brand-50 text-brand-700 grid place-items-center">
+              <KbIcon :name="t.icon" :size="17" />
+            </span>
+            <span class="text-2xs text-ink-400 tracking-label uppercase pt-1">0{{ i + 1 }}</span>
           </div>
-          <span class="text-sm text-ink-400">共 {{ data.products.length }} 个产品</span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div v-for="p in data.products" :key="p.id" class="rh-card p-5 flex flex-col min-w-0">
-            <div class="flex items-start gap-3.5 min-w-0">
-              <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 grid place-items-center text-lg shrink-0">
+
+          <h3 class="mt-4 text-[15px] font-semibold text-ink-900 flex items-baseline gap-1.5">
+            {{ t.title }}
+            <span class="rh-figure text-[13px] text-ink-400">{{ t.count }}</span>
+            <span class="text-2xs text-ink-400 font-normal">{{ t.unit }}</span>
+          </h3>
+          <p class="mt-1 text-[13px] leading-relaxed text-ink-500 flex-1">{{ t.desc }}</p>
+
+          <div class="mt-4 pt-3 border-t border-ink-100 flex items-center justify-between">
+            <span class="text-[13px] font-medium text-brand-700">{{ t.cta }}</span>
+            <span class="text-brand-700 group-hover:translate-x-0.5 transition-transform">
+              <KbIcon name="chevron" :size="14" />
+            </span>
+          </div>
+        </RouterLink>
+      </div>
+    </section>
+
+    <template v-if="!loading && !error && data">
+      <!-- ============================================================
+           ③ 按产品找（目录式索引行）
+           ============================================================ -->
+      <section id="products" class="max-w-[1320px] mx-auto px-4 lg:px-8 mt-16 scroll-mt-24">
+        <header class="flex items-end justify-between gap-4 border-b border-ink-300/70 pb-3">
+          <div>
+            <p class="rh-eyebrow">Products · {{ String(data.products.length).padStart(2, '0') }}</p>
+            <h2 class="mt-1 text-[21px] font-semibold text-ink-900 tracking-tight">按产品找</h2>
+          </div>
+          <p class="hidden sm:block text-[13px] text-ink-500 pb-0.5">知道用的是哪个产品，就从这里进去</p>
+        </header>
+
+        <div class="divide-y divide-ink-100">
+          <div
+            v-for="p in data.products"
+            :key="p.id"
+            class="grid grid-cols-1 md:grid-cols-12 items-center gap-3 md:gap-5 py-4 -mx-3 px-3
+                   rounded-md group transition-colors hover:bg-paper-200/40"
+          >
+            <div class="md:col-span-7 flex items-center gap-3.5 min-w-0">
+              <span class="w-9 h-9 rounded-md bg-paper-200 grid place-items-center text-[16px] shrink-0">
                 {{ p.icon }}
-              </div>
-              <div class="min-w-0 flex-1">
+              </span>
+              <div class="min-w-0">
                 <RouterLink
                   :to="{ name: 'portal-docs', query: { product_id: p.id } }"
-                  class="font-semibold text-ink-900 hover:text-brand-700 transition-colors truncate block"
+                  class="text-[14.5px] font-semibold text-ink-900 hover:text-brand-700 transition-colors truncate block"
                 >
                   {{ p.name }}
                 </RouterLink>
-                <p class="text-sm text-ink-500 mt-0.5 rh-line-clamp-2">{{ p.description }}</p>
+                <p class="text-[13px] text-ink-500 mt-0.5 truncate">{{ p.description }}</p>
               </div>
             </div>
-            <div class="mt-4 pt-3.5 border-t border-ink-100 grid grid-cols-3 gap-1.5">
+
+            <div class="md:col-span-5 flex items-center gap-2 md:justify-end flex-wrap pl-[50px] md:pl-0">
               <RouterLink
                 :to="{ name: 'portal-docs', query: { product_id: p.id } }"
-                class="rounded-md bg-ink-50 hover:bg-brand-50 hover:text-brand-700 px-1 py-1.5 text-center text-xs text-ink-600 transition-colors truncate"
+                class="inline-flex items-center gap-1.5 rounded border border-ink-200 px-2.5 py-1 text-xs
+                       text-ink-600 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 transition-colors"
               >
-                📄 文档 {{ p.doc_count }}
+                <KbIcon name="doc" :size="12" />文档
+                <span class="rh-figure text-[12px]">{{ p.doc_count }}</span>
               </RouterLink>
               <RouterLink
                 :to="{ name: 'portal-videos', query: { product_id: p.id } }"
-                class="rounded-md bg-ink-50 hover:bg-brand-50 hover:text-brand-700 px-1 py-1.5 text-center text-xs text-ink-600 transition-colors truncate"
+                class="inline-flex items-center gap-1.5 rounded border border-ink-200 px-2.5 py-1 text-xs
+                       text-ink-600 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 transition-colors"
               >
-                ▶ 视频 {{ p.video_count }}
+                <KbIcon name="video" :size="12" />视频
+                <span class="rh-figure text-[12px]">{{ p.video_count }}</span>
               </RouterLink>
               <RouterLink
                 :to="{ name: 'portal-packages', query: { product_id: p.id } }"
-                class="rounded-md bg-ink-50 hover:bg-brand-50 hover:text-brand-700 px-1 py-1.5 text-center text-xs text-ink-600 transition-colors truncate"
+                class="inline-flex items-center gap-1.5 rounded border border-ink-200 px-2.5 py-1 text-xs
+                       text-ink-600 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 transition-colors"
               >
-                ⬓ 安装包 {{ p.pkg_count }}
+                <KbIcon name="box" :size="12" />安装包
+                <span class="rh-figure text-[12px]">{{ p.pkg_count }}</span>
               </RouterLink>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ⑤ 最近更新 / 大家在看 -->
-      <section class="pb-12">
-        <div class="mb-4">
-          <h2 class="text-lg font-semibold text-ink-900">最近更新 &amp; 大家在看</h2>
-          <p class="text-sm text-ink-500 mt-1">内容由发布方统一维护，点击即可直接阅读，无需登录。</p>
-        </div>
+      <!-- ============================================================
+           ④ 最近更新 + 榜单
+           ============================================================ -->
+      <section class="max-w-[1320px] mx-auto px-4 lg:px-8 mt-16">
+        <header class="flex items-end justify-between gap-4 border-b border-ink-300/70 pb-3">
+          <div>
+            <p class="rh-eyebrow">Changelog · 最近更新</p>
+            <h2 class="mt-1 text-[21px] font-semibold text-ink-900 tracking-tight">最新发布的内容</h2>
+          </div>
+          <RouterLink :to="{ name: 'portal-docs' }" class="group inline-flex items-center gap-0.5 text-[13px] text-brand-700 hover:underline pb-0.5 shrink-0">
+            全部文档<KbIcon name="chevron" :size="12" class="transition-transform group-hover:translate-x-0.5" />
+          </RouterLink>
+        </header>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <!-- 最新文档 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-10 mt-2">
+          <!-- 左：文档流（左侧日期栏） -->
           <div class="lg:col-span-2 min-w-0">
-            <div class="flex items-baseline justify-between mb-3 gap-2">
-              <h3 class="text-base font-medium text-ink-800">📄 最新文档</h3>
-              <RouterLink :to="{ name: 'portal-docs' }" class="text-sm text-brand-600 hover:text-brand-700 shrink-0">
-                全部文档 →
-              </RouterLink>
-            </div>
-            <div class="rh-card divide-y divide-ink-100">
+            <div class="divide-y divide-ink-100">
               <RouterLink
                 v-for="d in data.latestDocs"
                 :key="d.id"
                 :to="{ name: 'portal-doc', params: { id: d.id } }"
-                class="flex items-start gap-3.5 px-4 sm:px-5 py-4 hover:bg-ink-50/70 transition-colors group min-w-0"
+                class="flex gap-4 py-4 group"
               >
-                <div class="w-8 h-8 rounded-lg bg-ink-100 text-ink-500 grid place-items-center text-sm shrink-0">📄</div>
-                <div class="min-w-0 flex-1">
-                  <h3 class="font-medium text-ink-900 group-hover:text-brand-700 transition-colors truncate">
+                <div class="w-12 shrink-0 pt-0.5">
+                  <p class="rh-figure text-[14px] text-ink-700">{{ md(d.updated_at) }}</p>
+                  <p class="text-[10.5px] text-ink-400 mt-1 tracking-wide">更新</p>
+                </div>
+                <div class="min-w-0 flex-1 border-l border-ink-200 pl-4 group-hover:border-brand-300 transition-colors">
+                  <h3 class="text-[14.5px] font-semibold text-ink-900 group-hover:text-brand-700 transition-colors leading-snug">
                     {{ d.title }}
                   </h3>
-                  <p class="text-sm text-ink-500 mt-0.5 rh-line-clamp-2">{{ d.summary }}</p>
-                  <p class="text-xs text-ink-400 mt-1.5 truncate">
-                    {{ d.product_icon }} {{ d.product_name }} · {{ d.view_count }} 次浏览 · {{ d.updated_at }}
+                  <p class="text-[13px] text-ink-500 mt-1 leading-relaxed rh-line-clamp-2">{{ d.summary }}</p>
+                  <p class="text-2xs text-ink-400 mt-1.5 flex items-center gap-1.5">
+                    <span>{{ d.product_icon }} {{ d.product_name }}</span>
+                    <span class="text-ink-300">·</span>
+                    <span class="rh-figure">{{ d.view_count }}</span> 次浏览
+                    <span class="text-ink-300">·</span>
+                    <span>v{{ d.current_version }}</span>
                   </p>
                 </div>
               </RouterLink>
-              <p v-if="!data.latestDocs.length" class="px-5 py-10 text-center text-sm text-ink-400">
-                暂无已发布文档
-              </p>
+              <p v-if="!data.latestDocs.length" class="py-12 text-center text-sm text-ink-400">暂无已发布文档</p>
             </div>
           </div>
 
-          <!-- 侧栏 -->
-          <div class="space-y-6 min-w-0">
+          <!-- 右：榜单 -->
+          <div class="min-w-0 space-y-9">
             <div>
-              <h3 class="text-base font-medium text-ink-800 mb-3">🔥 热门文档</h3>
-              <div class="rh-card divide-y divide-ink-100">
-                <RouterLink
-                  v-for="(d, i) in data.hotDocs"
-                  :key="d.id"
-                  :to="{ name: 'portal-doc', params: { id: d.id } }"
-                  class="flex items-center gap-3 px-4 py-3 hover:bg-ink-50/70 transition-colors group min-w-0"
-                >
-                  <span
-                    class="w-5 h-5 rounded grid place-items-center text-[11px] font-semibold shrink-0"
-                    :class="i < 3 ? 'bg-brand-600 text-white' : 'bg-ink-100 text-ink-500'"
-                  >
-                    {{ i + 1 }}
-                  </span>
-                  <span class="text-sm text-ink-700 group-hover:text-brand-700 truncate flex-1 min-w-0">{{ d.title }}</span>
-                  <span class="text-xs text-ink-400 shrink-0">{{ d.view_count }}</span>
-                </RouterLink>
-                <p v-if="!data.hotDocs.length" class="px-4 py-8 text-center text-sm text-ink-400">暂无数据</p>
+              <div class="flex items-baseline justify-between border-b border-ink-300/70 pb-2.5">
+                <h3 class="text-[13px] font-semibold text-ink-900 tracking-wide">热门文档</h3>
+                <span class="text-2xs text-ink-400 uppercase tracking-label">Top 5</span>
               </div>
+              <ol class="mt-1">
+                <li v-for="(d, i) in data.hotDocs" :key="d.id">
+                  <RouterLink
+                    :to="{ name: 'portal-doc', params: { id: d.id } }"
+                    class="flex items-baseline gap-3 py-2.5 group"
+                  >
+                    <span
+                      class="rh-figure text-[13px] w-4 shrink-0"
+                      :class="i === 0 ? 'text-clay-600' : 'text-ink-400'"
+                    >
+                      {{ i + 1 }}
+                    </span>
+                    <span class="flex-1 min-w-0 text-[13px] text-ink-700 group-hover:text-brand-700 truncate transition-colors">
+                      {{ d.title }}
+                    </span>
+                    <span class="rh-figure text-[11.5px] text-ink-400 shrink-0">{{ d.view_count }}</span>
+                  </RouterLink>
+                </li>
+                <li v-if="!data.hotDocs.length" class="py-6 text-center text-sm text-ink-400">暂无数据</li>
+              </ol>
             </div>
 
             <div>
-              <div class="flex items-baseline justify-between mb-3 gap-2">
-                <h3 class="text-base font-medium text-ink-800">⬓ 最新安装包</h3>
-                <RouterLink :to="{ name: 'portal-packages' }" class="text-sm text-brand-600 hover:text-brand-700 shrink-0">
-                  全部 →
+              <div class="flex items-baseline justify-between border-b border-ink-300/70 pb-2.5">
+                <h3 class="text-[13px] font-semibold text-ink-900 tracking-wide">最新安装包</h3>
+                <RouterLink :to="{ name: 'portal-packages' }" class="group inline-flex items-center gap-0.5 text-2xs text-brand-700 hover:underline">
+                  全部<KbIcon name="chevron" :size="10" class="transition-transform group-hover:translate-x-0.5" />
                 </RouterLink>
               </div>
-              <div class="rh-card divide-y divide-ink-100">
-                <RouterLink
-                  v-for="k in data.latestPackages"
-                  :key="k.id"
-                  :to="{ name: 'portal-packages', query: { product_id: k.product_id } }"
-                  class="block px-4 py-3.5 hover:bg-ink-50/70 transition-colors group min-w-0"
-                >
-                  <div class="flex items-center justify-between gap-2 min-w-0">
-                    <p class="text-sm font-medium text-ink-800 group-hover:text-brand-700 truncate min-w-0">
-                      {{ k.name }}
+              <ul class="mt-1">
+                <li v-for="k in data.latestPackages" :key="k.id">
+                  <RouterLink
+                    :to="{ name: 'portal-packages', query: { product_id: k.product_id } }"
+                    class="block py-2.5 group"
+                  >
+                    <div class="flex items-center justify-between gap-2 min-w-0">
+                      <p class="text-[13px] text-ink-700 group-hover:text-brand-700 truncate transition-colors">
+                        {{ k.name }}
+                      </p>
+                      <span class="rh-figure text-[11.5px] text-ink-500 shrink-0">v{{ k.version }}</span>
+                    </div>
+                    <p class="text-2xs text-ink-400 mt-0.5 truncate">
+                      {{ k.product_icon }} {{ k.product_name }} · {{ k.file_size_text }} ·
+                      <span class="rh-figure">{{ k.download_count }}</span> 次下载
                     </p>
-                    <span class="rh-tag bg-ink-100 text-ink-600 ring-ink-200 shrink-0">v{{ k.version }}</span>
-                  </div>
-                  <p class="text-xs text-ink-400 mt-1 truncate">
-                    {{ k.product_icon }} {{ k.product_name }} · {{ k.file_size_text }} · 下载 {{ k.download_count }} 次
-                  </p>
-                </RouterLink>
-                <p v-if="!data.latestPackages.length" class="px-4 py-8 text-center text-sm text-ink-400">
-                  暂无安装包
-                </p>
-              </div>
+                  </RouterLink>
+                </li>
+                <li v-if="!data.latestPackages.length" class="py-6 text-center text-sm text-ink-400">暂无安装包</li>
+              </ul>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ⑥ 视频教程 -->
-      <section v-if="data.latestVideos.length" class="pb-12">
-        <div class="flex items-baseline justify-between mb-4 gap-2">
+      <!-- ============================================================
+           ⑤ 视频教程
+           ============================================================ -->
+      <section v-if="data.latestVideos.length" class="max-w-[1320px] mx-auto px-4 lg:px-8 mt-16">
+        <header class="flex items-end justify-between gap-4 border-b border-ink-300/70 pb-3">
           <div>
-            <h2 class="text-lg font-semibold text-ink-900">🎬 视频教程</h2>
-            <p class="text-sm text-ink-500 mt-1">跟着画面操作，适合第一次上手。</p>
+            <p class="rh-eyebrow">Screencast · 共 {{ data.latestVideos.length }} 个</p>
+            <h2 class="mt-1 text-[21px] font-semibold text-ink-900 tracking-tight">跟着画面操作</h2>
           </div>
-          <RouterLink :to="{ name: 'portal-videos' }" class="text-sm text-brand-600 hover:text-brand-700 shrink-0">
-            全部视频 →
+          <RouterLink :to="{ name: 'portal-videos' }" class="group inline-flex items-center gap-0.5 text-[13px] text-brand-700 hover:underline pb-0.5 shrink-0">
+            全部视频<KbIcon name="chevron" :size="12" class="transition-transform group-hover:translate-x-0.5" />
           </RouterLink>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        </header>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-6">
           <RouterLink
             v-for="v in data.latestVideos"
             :key="v.id"
             :to="{ name: 'portal-video', params: { id: v.id } }"
-            class="rh-card rh-card-hover overflow-hidden group min-w-0"
+            class="group min-w-0"
           >
-            <div class="aspect-video bg-ink-900 grid place-items-center relative">
-              <span class="w-12 h-12 rounded-full bg-white/20 backdrop-blur grid place-items-center text-white text-lg group-hover:bg-brand-600 transition-colors">
-                ▶
+            <div
+              class="aspect-video rounded-lg relative overflow-hidden ring-1 ring-inset ring-white/5
+                     bg-gradient-to-br from-brand-800 via-brand-900 to-ink-950"
+            >
+              <img
+                v-if="v.cover"
+                :src="v.cover"
+                :alt="v.title"
+                class="absolute inset-0 w-full h-full object-cover opacity-90 group-hover:opacity-100
+                       group-hover:scale-[1.02] transition-all duration-300"
+                loading="lazy"
+              />
+              <!-- 无封面：用产品 emoji 做大号水印，避免一排纯黑空块 -->
+              <span
+                v-else
+                class="absolute -right-2 -bottom-4 text-[76px] leading-none opacity-[0.13] select-none"
+                aria-hidden="true"
+              >{{ v.product_icon }}</span>
+
+              <span class="absolute inset-0 grid place-items-center">
+                <span
+                  class="w-11 h-11 rounded-full bg-white/10 backdrop-blur grid place-items-center text-paper-50
+                         ring-1 ring-white/25 group-hover:bg-brand-600 group-hover:ring-brand-400 transition-all"
+                >
+                  <KbIcon name="play" :size="17" />
+                </span>
               </span>
             </div>
-            <div class="p-4 min-w-0">
-              <h3 class="font-medium text-ink-900 group-hover:text-brand-700 transition-colors rh-line-clamp-2">
-                {{ v.title }}
-              </h3>
-              <p class="text-xs text-ink-400 mt-1.5 truncate">
-                {{ v.product_icon }} {{ v.product_name }} · {{ v.view_count }} 次观看 · {{ v.updated_at }}
-              </p>
-            </div>
+            <h3 class="mt-3 text-[14px] font-medium text-ink-900 group-hover:text-brand-700 transition-colors rh-line-clamp-2 leading-snug">
+              {{ v.title }}
+            </h3>
+            <p class="text-2xs text-ink-400 mt-1.5 truncate">
+              {{ v.product_icon }} {{ v.product_name }} ·
+              <span class="rh-figure">{{ v.view_count }}</span> 次观看 · {{ md(v.updated_at) }}
+            </p>
           </RouterLink>
         </div>
       </section>
 
-      <!-- ⑦ 兜底引导 -->
-      <section class="pb-12">
-        <div class="rh-card p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div class="min-w-0">
-            <h2 class="text-base font-semibold text-ink-900">没找到想要的？</h2>
-            <p class="text-sm text-ink-500 mt-1">试试全站搜索，或直接按分类浏览全部内容。</p>
-          </div>
-          <div class="flex flex-wrap gap-2 shrink-0">
-            <RouterLink :to="{ name: 'portal-search' }" class="rh-btn-primary rh-btn-sm">全站搜索</RouterLink>
-            <RouterLink :to="{ name: 'portal-docs' }" class="rh-btn-secondary rh-btn-sm">全部文档</RouterLink>
-            <RouterLink :to="{ name: 'portal-packages' }" class="rh-btn-secondary rh-btn-sm">全部安装包</RouterLink>
+      <!-- ============================================================
+           兜底：一行文字 + 两个链接，不再占一整块卡片
+           ============================================================ -->
+      <section class="max-w-[1320px] mx-auto px-4 lg:px-8 mt-14">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3
+                    border-t border-ink-200 pt-6">
+          <p class="text-[13px] text-ink-500">
+            没找到想要的？试试全站搜索，或按分类把全部内容过一遍。
+          </p>
+          <div class="flex items-center gap-4 shrink-0">
+            <RouterLink :to="{ name: 'portal-search' }" class="text-[13px] font-medium text-brand-700 hover:underline">
+              全站搜索
+            </RouterLink>
+            <RouterLink :to="{ name: 'portal-docs' }" class="text-[13px] text-ink-600 hover:text-brand-700 hover:underline">
+              全部文档
+            </RouterLink>
+            <RouterLink :to="{ name: 'portal-packages' }" class="text-[13px] text-ink-600 hover:text-brand-700 hover:underline">
+              全部安装包
+            </RouterLink>
           </div>
         </div>
       </section>
