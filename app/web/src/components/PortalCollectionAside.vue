@@ -122,12 +122,9 @@ const mobileOpen = ref(props.mobileDefaultOpen);
             </span>
             <span class="min-w-0 flex-1">
               <span class="collection-title">{{ item.title }}</span>
-              <span class="collection-meta">
-                <span
-                  class="collection-type"
-                  :class="item.resource_type === 'video' ? 'collection-type-video' : 'collection-type-doc'"
-                >
-                  {{ item.resource_type === 'video' ? '视频' : '文档' }}
+              <span v-if="item.resource_type === 'video' || item.product_name" class="collection-meta">
+                <span v-if="item.resource_type === 'video'" class="collection-type collection-type-video">
+                  视频
                 </span>
                 <span v-if="item.product_name">{{ item.product_icon }} {{ item.product_name }}</span>
               </span>
