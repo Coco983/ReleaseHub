@@ -166,6 +166,18 @@
     opacity: 0.85;
   }
 
+  /* 无封面视频卡的「书封标题」。
+     底色是 from-brand-800 → via-brand-900 → to-ink-950 的深绿渐变，
+     标题取偏暖的象牙白 #F6F0E4 而不是纯白：
+       · 纯白 (#fff) 在深绿上冷硬，像屏幕叠加层，不像印上去的字；
+       · 与 brand-900 (#0E2E26) 对比 12.9:1，超过 WCAG AAA 的 7:1；
+       · 只比页面 paper-50 暖一档，深底上不发灰、浅底上不显黄。 */
+  .rh-cover-title {
+    color: #f6f0e4;
+    /* 两行时让字数均分（"…的操 / 作演示"这种断法太难看），浏览器不支持则自然换行 */
+    text-wrap: balance;
+  }
+
   /* 大写英文小标签：编辑设计里的「栏目名」，用来给分区起节奏 */
   .rh-eyebrow {
     @apply text-2xs font-semibold uppercase text-ink-400;

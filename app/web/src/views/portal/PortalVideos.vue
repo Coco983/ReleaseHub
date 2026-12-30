@@ -108,38 +108,68 @@ watch(productId, load);
                    group-hover:scale-[1.02] transition-all duration-300"
             loading="lazy"
           />
-          <!-- 无封面：点阵纹理 + 场记板式小标签，替代过去的大号 emoji 水印 -->
+          <!-- 无封面：把标题排成封面本身 —— 居中放大，作为「书封」而非标题的复制品 -->
           <template v-else>
-            <div class="absolute inset-0 rh-dots opacity-[0.11]" aria-hidden="true" />
+            <div class="absolute inset-0 rh-dots opacity-[0.10]" aria-hidden="true" />
+            <!-- 中心微提亮：让居中标题所在的那一小块比四角略亮，形成聚光 -->
+            <div
+              class="absolute inset-0"
+              style="background: radial-gradient(115% 85% at 50% 48%, rgba(248,246,241,0.055) 0%, transparent 62%)"
+              aria-hidden="true"
+            />
             <p
-              class="absolute left-3 top-2.5 text-[9.5px] font-semibold uppercase text-paper-100/35"
-              style="letter-spacing: 0.18em"
+              class="absolute inset-x-0 top-3 text-center text-[9px] font-semibold uppercase text-paper-100/30"
+              style="letter-spacing: 0.2em"
             >
               Screencast
             </p>
+            <div class="absolute inset-0 grid place-items-center px-7 pt-6 pb-3">
+              <div class="min-w-0 text-center">
+                <p class="rh-cover-title text-[21px] lg:text-[24px] font-semibold leading-[1.28] rh-line-clamp-2">
+                  {{ v.title }}
+                </p>
+                <span class="inline-block mt-3 w-7 h-[2px] rounded-full bg-clay-400" aria-hidden="true" />
+              </div>
+            </div>
           </template>
 
-          <span class="absolute inset-0 grid place-items-center">
+          <span
+            class="absolute grid place-items-center"
+            :class="v.cover ? 'inset-0' : 'right-2.5 bottom-2.5'"
+          >
             <span
-              class="w-11 h-11 rounded-full bg-white/10 backdrop-blur grid place-items-center text-paper-50
-                     ring-1 ring-white/25 group-hover:bg-brand-600 group-hover:ring-brand-400 transition-all"
+              class="rounded-full grid place-items-center ring-1 backdrop-blur transition-all
+                     group-hover:bg-brand-600 group-hover:ring-brand-400 group-hover:text-white"
+              :class="v.cover
+                ? 'w-11 h-11 bg-white/10 ring-white/25 text-paper-50'
+                : 'w-8 h-8 bg-white/10 ring-white/20 text-paper-50/85'"
             >
-              <KbIcon name="play" :size="17" />
+              <KbIcon name="play" :size="v.cover ? 17 : 12" />
             </span>
           </span>
         </div>
 
-        <h3
-          class="mt-3 text-[14px] font-medium text-ink-900 group-hover:text-brand-700 transition-colors
-                 rh-line-clamp-2 leading-snug"
-        >
-          {{ v.title }}
-        </h3>
-        <p class="mt-1 text-[13px] text-ink-500 rh-line-clamp-1">{{ v.description }}</p>
-        <p class="text-2xs text-ink-400 mt-1.5 truncate">
-          <span v-if="v.product_icon" class="rh-picon mr-1">{{ v.product_icon }}</span>{{ v.product_name }} ·
-          <span class="rh-figure">{{ v.view_count }}</span> 次观看 · {{ String(v.updated_at || '').slice(0, 10) }}
-        </p>
+        <div class="mt-2.5 min-w-0">
+          <!-- 无封面时标题已经在封面上，这里不再重复；有封面才需要文字标题 -->
+          <h3
+            v-if="v.cover"
+            class="text-[14px] font-medium text-ink-900 group-hover:text-brand-700 transition-colors
+                   rh-line-clamp-2 leading-snug"
+          >
+            {{ v.title }}
+          </h3>
+          <!-- 描述与标题相同时不再重复一遍：同一句话排两行只会显得没内容 -->
+          <p
+            v-if="v.description && v.description.trim() !== v.title.trim()"
+            class="mt-1 text-[13px] text-ink-500 rh-line-clamp-2"
+          >
+            {{ v.description }}
+          </p>
+          <p class="mt-1.5 text-2xs text-ink-400 truncate">
+            <span v-if="v.product_icon" class="rh-picon mr-1">{{ v.product_icon }}</span>{{ v.product_name }} ·
+            <span class="rh-figure">{{ v.view_count }}</span> 次观看 · {{ String(v.updated_at || '').slice(0, 10) }}
+          </p>
+        </div>
       </RouterLink>
     </div>
   </div>
