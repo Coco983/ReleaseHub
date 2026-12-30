@@ -6,12 +6,26 @@ import { ref, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { portalApi } from '@/api';
 import KbIcon from '@/components/kb/KbIcon.vue';
+import RhVideoCover from '@/components/RhVideoCover.vue';
 
 const route = useRoute();
 const list = ref([]);
 const products = ref([]);
 const loading = ref(true);
 const productId = ref(route.query.product_id || '');
+
+/**
+ * 描述是否有独立信息。以下三种都不值得再占一行：
+ * ① 没写描述；② 与标题一字不差；③ 只是把标题扩几个字（「盘点单复制」→「盘点单复制操作」）。
+ * 用「：」「-」这类分隔符接在标题后面的，说明后面是另一层内容，保留。
+ */
+function hasOwnDesc(v) {
+  const t = (v.title || '').trim();
+  const d = (v.description || '').trim();
+  if (!d || d === t) return false;
+  if (t && d.startsWith(t) && !/^[：:，,。.、\-—|]/.test(d.slice(t.length))) return false;
+  return true;
+}
 
 async function load() {
   loading.value = true;
@@ -96,58 +110,7 @@ watch(productId, load);
         :to="{ name: 'portal-video', params: { id: v.id } }"
         class="group min-w-0"
       >
-        <div
-          class="aspect-video rounded-lg relative overflow-hidden ring-1 ring-inset ring-white/5
-                 bg-gradient-to-br from-brand-800 via-brand-900 to-ink-950"
-        >
-          <img
-            v-if="v.cover"
-            :src="v.cover"
-            :alt="v.title"
-            class="absolute inset-0 w-full h-full object-cover opacity-90 group-hover:opacity-100
-                   group-hover:scale-[1.02] transition-all duration-300"
-            loading="lazy"
-          />
-          <!-- 无封面：把标题排成封面本身 —— 居中放大，作为「书封」而非标题的复制品 -->
-          <template v-else>
-            <div class="absolute inset-0 rh-dots opacity-[0.10]" aria-hidden="true" />
-            <!-- 中心微提亮：让居中标题所在的那一小块比四角略亮，形成聚光 -->
-            <div
-              class="absolute inset-0"
-              style="background: radial-gradient(115% 85% at 50% 48%, rgba(248,246,241,0.055) 0%, transparent 62%)"
-              aria-hidden="true"
-            />
-            <p
-              class="absolute inset-x-0 top-3 text-center text-[9px] font-semibold uppercase text-paper-100/30"
-              style="letter-spacing: 0.2em"
-            >
-              Screencast
-            </p>
-            <div class="absolute inset-0 grid place-items-center px-7 pt-6 pb-3">
-              <div class="min-w-0 text-center">
-                <p class="rh-cover-title text-[21px] lg:text-[24px] font-semibold leading-[1.28] rh-line-clamp-2">
-                  {{ v.title }}
-                </p>
-                <span class="inline-block mt-3 w-7 h-[2px] rounded-full bg-clay-400" aria-hidden="true" />
-              </div>
-            </div>
-          </template>
-
-          <span
-            class="absolute grid place-items-center"
-            :class="v.cover ? 'inset-0' : 'right-2.5 bottom-2.5'"
-          >
-            <span
-              class="rounded-full grid place-items-center ring-1 backdrop-blur transition-all
-                     group-hover:bg-brand-600 group-hover:ring-brand-400 group-hover:text-white"
-              :class="v.cover
-                ? 'w-11 h-11 bg-white/10 ring-white/25 text-paper-50'
-                : 'w-8 h-8 bg-white/10 ring-white/20 text-paper-50/85'"
-            >
-              <KbIcon name="play" :size="v.cover ? 17 : 12" />
-            </span>
-          </span>
-        </div>
+        <RhVideoCover :cover="v.cover" :title="v.title" />
 
         <div class="mt-2.5 min-w-0">
           <!-- 无封面时标题已经在封面上，这里不再重复；有封面才需要文字标题 -->
@@ -158,13 +121,14 @@ watch(productId, load);
           >
             {{ v.title }}
           </h3>
-          <!-- 描述与标题相同时不再重复一遍：同一句话排两行只会显得没内容 -->
+          <!-- 描述与标题相同时不重复渲染；此时留一个等高占位，保证同排卡片底边对齐 -->
           <p
-            v-if="v.description && v.description.trim() !== v.title.trim()"
-            class="mt-1 text-[13px] text-ink-500 rh-line-clamp-2"
+            v-if="hasOwnDesc(v)"
+            class="mt-1 text-[13px] leading-[1.65] text-ink-500 truncate"
           >
             {{ v.description }}
           </p>
+          <p v-else class="mt-1 text-[13px] leading-[1.65] invisible select-none" aria-hidden="true">&nbsp;</p>
           <p class="mt-1.5 text-2xs text-ink-400 truncate">
             <span v-if="v.product_icon" class="rh-picon mr-1">{{ v.product_icon }}</span>{{ v.product_name }} ·
             <span class="rh-figure">{{ v.view_count }}</span> 次观看 · {{ String(v.updated_at || '').slice(0, 10) }}

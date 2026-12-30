@@ -19,6 +19,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { portalApi } from '@/api';
 import KbIcon from '@/components/kb/KbIcon.vue';
+import RhVideoCover from '@/components/RhVideoCover.vue';
 
 const router = useRouter();
 const data = ref(null);
@@ -481,41 +482,21 @@ onMounted(load);
             :to="{ name: 'portal-video', params: { id: v.id } }"
             class="group min-w-0"
           >
-            <div
-              class="aspect-video rounded-lg relative overflow-hidden ring-1 ring-inset ring-white/5
-                     bg-gradient-to-br from-brand-800 via-brand-900 to-ink-950"
-            >
-              <img
+            <RhVideoCover :cover="v.cover" :title="v.title" />
+            <div class="mt-2.5 min-w-0">
+              <!-- 无封面时标题已经在封面上，这里不再重复；有封面才需要文字标题 -->
+              <h3
                 v-if="v.cover"
-                :src="v.cover"
-                :alt="v.title"
-                class="absolute inset-0 w-full h-full object-cover opacity-90 group-hover:opacity-100
-                       group-hover:scale-[1.02] transition-all duration-300"
-                loading="lazy"
-              />
-              <!-- 无封面：用产品 emoji 做大号水印，避免一排纯黑空块 -->
-              <span
-                v-else
-                class="absolute -right-2 -bottom-4 text-[76px] leading-none opacity-[0.13] select-none"
-                aria-hidden="true"
-              >{{ v.product_icon }}</span>
-
-              <span class="absolute inset-0 grid place-items-center">
-                <span
-                  class="w-11 h-11 rounded-full bg-white/10 backdrop-blur grid place-items-center text-paper-50
-                         ring-1 ring-white/25 group-hover:bg-brand-600 group-hover:ring-brand-400 transition-all"
-                >
-                  <KbIcon name="play" :size="17" />
-                </span>
-              </span>
+                class="text-[14px] font-medium text-ink-900 group-hover:text-brand-700 transition-colors
+                       rh-line-clamp-2 leading-snug"
+              >
+                {{ v.title }}
+              </h3>
+              <p class="mt-1.5 text-2xs text-ink-400 truncate">
+                <span v-if="v.product_icon" class="rh-picon mr-1">{{ v.product_icon }}</span>{{ v.product_name }} ·
+                <span class="rh-figure">{{ v.view_count }}</span> 次观看 · {{ md(v.updated_at) }}
+              </p>
             </div>
-            <h3 class="mt-3 text-[14px] font-medium text-ink-900 group-hover:text-brand-700 transition-colors rh-line-clamp-2 leading-snug">
-              {{ v.title }}
-            </h3>
-            <p class="text-2xs text-ink-400 mt-1.5 truncate">
-              {{ v.product_icon }} {{ v.product_name }} ·
-              <span class="rh-figure">{{ v.view_count }}</span> 次观看 · {{ md(v.updated_at) }}
-            </p>
           </RouterLink>
         </div>
       </section>
