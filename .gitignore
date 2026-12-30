@@ -55,3 +55,6 @@ npm-debug.log*
 *.orig
 *.swp
 .tmp-shots/
+
+# 设计工具产物（二进制，非源码/文档，不该进仓库）
+*.miora
